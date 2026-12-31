@@ -1,4 +1,4 @@
-import Fastify, { LogController } from 'fastify';
+import Fastify, { LogController, type FastifyRequest } from 'fastify';
 import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
 import staticPlugin from '@fastify/static';
@@ -13,6 +13,7 @@ import { Auth, AppError, token, hash, verifyPassword, passwordHash } from './aut
 import { YouTube } from './youtube.js';
 import { configuration, type Config } from './config.js';
 import { rotatingLog } from './logging.js';
+import { bootstrapAdmin } from './bootstrap.js';
 import {
   addSchema,
   commandSchema,
@@ -32,6 +33,12 @@ const credentials = z.object({
 const guestIdentity = z.object({ pin: z.string().max(12).default('') });
 export async function createApp(config: Config = configuration(), logging = true) {
   const store = new Store(config.DATA_DIR);
+  try {
+    await bootstrapAdmin(store, config);
+  } catch (err) {
+    store.close();
+    throw err;
+  }
   const engine = new Engine(store, config.YOUTUBE_PROVIDER);
   const auth = new Auth(store, config);
   const youtube = new YouTube(config, store);
@@ -62,6 +69,8 @@ export async function createApp(config: Config = configuration(), logging = true
   const guests = new Map<string, number>();
   let pairing: { code: string; until: number } | null = null;
   const local = (ip: string) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip);
+  const directLocal = (req: FastifyRequest) =>
+    config.localOrigin && local(req.raw.socket.remoteAddress ?? '') && !req.headers['x-forwarded-for'];
   app.addHook('onRequest', async (req, reply) => {
     reply
       .header('X-Content-Type-Options', 'nosniff')
@@ -214,7 +223,7 @@ export async function createApp(config: Config = configuration(), logging = true
   app.get(route('/auth/me'), async (req, reply) => {
     const s = auth.session(req.cookies.skp_session);
     const configured = !!store.get('SELECT id FROM users LIMIT 1');
-    if (!configured && local(req.ip)) {
+    if (!configured && directLocal(req)) {
       const t = token();
       if (setupTokens.size > 100) setupTokens.clear();
       setupTokens.set(hash(t), Date.now() + 600000);
@@ -230,7 +239,7 @@ export async function createApp(config: Config = configuration(), logging = true
       user: s ? { username: s.username, role: s.role } : null,
       csrf: s?.csrf ?? null,
       setupRequired: !configured,
-      setupAllowed: local(req.ip),
+      setupAllowed: directLocal(req),
       provider: config.YOUTUBE_PROVIDER,
     };
   });
@@ -239,7 +248,7 @@ export async function createApp(config: Config = configuration(), logging = true
     { config: { rateLimit: { max: 5, timeWindow: '10 minutes' } } },
     async (req, reply) => {
       const raw = req.cookies.skp_setup;
-      if (!local(req.ip) || !raw || (setupTokens.get(hash(raw)) ?? 0) < Date.now())
+      if (!directLocal(req) || !raw || (setupTokens.get(hash(raw)) ?? 0) < Date.now())
         throw new AppError('LOCAL_SETUP_REQUIRED', 403);
       const data = credentials.parse(req.body);
       const csrf = await auth.setup(data.username, data.password, reply);
@@ -335,11 +344,7 @@ export async function createApp(config: Config = configuration(), logging = true
     { config: { rateLimit: { max: 12, timeWindow: '1 minute' } } },
     async (req, reply) => {
       room(req);
-      const directLocal =
-        local(req.raw.socket.remoteAddress ?? '') &&
-        ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(config.origin).hostname) &&
-        !req.headers['x-forwarded-for'];
-      if (!directLocal) auth.require(req, 'admin');
+      if (!directLocal(req)) auth.require(req, 'admin');
       const { takeover } = z.object({ takeover: z.boolean().default(false) }).parse(req.body ?? {});
       if (engine.online() && !takeover) throw new AppError('PLAYER_ALREADY_ACTIVE', 409);
       const existing =

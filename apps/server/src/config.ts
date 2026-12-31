@@ -10,13 +10,32 @@ export function configuration(env = process.env) {
       DATA_DIR: z.string().default('./data'),
       BACKUP_DIR: z.string().default('./backups'),
       LOG_DIR: z.string().default('./logs'),
+      RUNTIME_DIR: z.string().optional(),
+      INITIAL_ADMIN_USERNAME: z.string().default(''),
+      INITIAL_ADMIN_PASSWORD: z.string().default(''),
       YOUTUBE_PROVIDER: z.enum(['mock', 'youtube']).default('mock'),
       YOUTUBE_API_KEY: z.string().default(''),
       TRUST_PROXY: z.enum(['true', 'false']).default('false'),
       SEARCH_DAILY_BUDGET: z.coerce.number().int().min(1).max(100000).default(100),
     })
-    .parse(env);
+    .parse({
+      ...env,
+      PUBLIC_BASE_URL:
+        env.PUBLIC_BASE_URL ||
+        (env.RENDER === 'true' ? env.RENDER_EXTERNAL_URL : undefined) ||
+        (env.RAILWAY_PUBLIC_DOMAIN ? `https://${env.RAILWAY_PUBLIC_DOMAIN}` : undefined),
+    });
   const origin = new URL(c.PUBLIC_BASE_URL).origin;
+  const localOrigin = ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(origin).hostname);
+  if (env.RAILWAY_SERVICE_ID) {
+    const mount = env.RAILWAY_VOLUME_MOUNT_PATH;
+    if (!mount) throw new Error('Railway requires a persistent volume before startup');
+    for (const directory of [c.DATA_DIR, c.BACKUP_DIR, c.LOG_DIR]) {
+      const relative = path.relative(path.resolve(mount), path.resolve(directory));
+      if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative))
+        throw new Error('Railway data, backups and logs must stay on the persistent volume');
+    }
+  }
   const local = ['127.0.0.1', 'localhost', '::1', '[::1]'].includes(c.HOST);
   if (!local && (c.NODE_ENV !== 'production' || !origin.startsWith('https://') || c.TRUST_PROXY !== 'true'))
     throw new Error('LAN requires production and trusted HTTPS reverse proxy');
@@ -29,7 +48,7 @@ export function configuration(env = process.env) {
   if (c.YOUTUBE_PROVIDER === 'youtube' && !c.YOUTUBE_API_KEY)
     throw new Error('Configure YOUTUBE_API_KEY on server');
   const publicRoot = path.resolve('dist/web');
-  for (const directory of [c.DATA_DIR, c.BACKUP_DIR, c.LOG_DIR]) {
+  for (const directory of [c.DATA_DIR, c.BACKUP_DIR, c.LOG_DIR, c.RUNTIME_DIR ?? c.DATA_DIR]) {
     const relative = path.relative(publicRoot, path.resolve(directory));
     if (
       relative === '' ||
@@ -42,7 +61,9 @@ export function configuration(env = process.env) {
     DATA_DIR: path.resolve(c.DATA_DIR),
     BACKUP_DIR: path.resolve(c.BACKUP_DIR),
     LOG_DIR: path.resolve(c.LOG_DIR),
+    RUNTIME_DIR: path.resolve(c.RUNTIME_DIR ?? c.DATA_DIR),
     origin,
+    localOrigin,
     secureCookie: origin.startsWith('https://'),
   };
 }

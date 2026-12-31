@@ -3,7 +3,12 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { passwordHash } from '../apps/server/src/auth.js';
 const dir = path.resolve(process.env.DATA_DIR ?? './data');
-if (existsSync(path.join(dir, 'server.lock')) || existsSync(path.join(dir, 'runtime.json')))
+const runtimeDir = path.resolve(process.env.RUNTIME_DIR ?? dir);
+if (
+  [dir, runtimeDir].some(
+    (root) => existsSync(path.join(root, 'server.lock')) || existsSync(path.join(root, 'runtime.json')),
+  )
+)
   throw new Error('Stop this app and resolve its lock before resetting credentials');
 const username = process.argv[2];
 if (!username || !/^[a-zA-Z0-9_.-]{3,40}$/.test(username))

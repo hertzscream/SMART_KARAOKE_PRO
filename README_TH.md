@@ -4,6 +4,8 @@
 
 **สถานะ: Local demo / release candidate 0.1 — ยังไม่รับรอง production หรือ YouTube จริงบน TV/มือถือ** Demo เงียบ ไม่มีไฟล์เพลง เสียง หรือวิดีโอ และไม่เลือกเพลงจริงมาเป็นข้อมูลตัวอย่าง
 
+เตรียม Docker และขั้นตอน deploy ออนไลน์ไว้แล้ว ดู [DEPLOY_ONLINE_TH.md](docs/DEPLOY_ONLINE_TH.md) ยังต้องเชื่อมบัญชีโฮสต์และตรวจ public URL ก่อนถือว่าออนไลน์
+
 ## เริ่มบนเครื่องนี้
 
 ต้องใช้ Node.js 24 LTS >=24.18.0 และ PowerShell 7 เปิด Terminal:

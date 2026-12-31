@@ -13,4 +13,6 @@ Default runtime remains localhost and mock, with no default admin account, no pu
 
 Code-free Player update: local Player opens/connects automatically; other devices use an existing admin session. No pairing-code UI or Connect click. Active-device replacement requires explicit Use this screen. Validation: 54 backend tests plus browser auto-connect/reload/takeover flow.
 
+Hosted deployment preparation: Docker packaging, first-admin environment bootstrap, generated HTTPS origin, volume guards and container restart locks implemented. Latest local validation: 61 backend tests plus 2 browser tests. Railway trial account connected and project/service/domain created; live deployment/credentials are tracked separately in DEPLOY_ONLINE_TH.md. Do not equate reserved domain with a working online service.
+
 Defects found and fixed during validation: dependency compatibility and vulnerable transitive glob; SQLite backup hash timing relative to WAL close; same-origin WebSocket transport; dropped acknowledgements under rapid control bursts; checkbox pending state; mobile control placement; stop/restart epoch and late-ended races; autoplay/error state preservation.

@@ -7,5 +7,5 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext"
   },
-  "include": ["apps/server", "packages/shared"]
+  "include": ["apps/server", "packages/shared", "scripts/*.ts"]
 }

@@ -13,5 +13,6 @@
 - Windows CIM access was restricted in the initial sandbox. Complete firewall/profile/service/OS-edition inventory and any deployment changes require owner review.
 - SQLite is local disk only. No HA, distributed workers or public internet multi-tenant support.
 - Node 24.18 built-in node:sqlite is documented Stability 1.2 (release candidate). Its actual SQL/backup behavior is tested here; requalify runtime/API compatibility before production upgrades.
+- Docker/Railway deployment support is prepared, including initial admin bootstrap and persistent-volume guards. The owner's Railway account is connected and a trial project/service/domain allocated. Public deployment still needs private admin credentials, a successful build and verified health/login. Docker/Linux build has not been executed locally because no Docker engine is installed; a Linux CI smoke job is provided. Trial credits and 500 MB volume limit were checked on the actual account; no paid plan was selected.
 
 These gaps prevent a production-ready claim. See TEST_REPORT.md for observed automated outcomes and NOT RUN live checks.

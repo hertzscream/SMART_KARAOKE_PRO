@@ -16,3 +16,36 @@ jobs:
       - run: npm run test:e2e
         env:
           YOUTUBE_PROVIDER: mock
+  linux-container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Build pinned production image
+        run: docker build --target runtime -t smart-karaoke-ci .
+      - name: Verify first admin, non-root data ownership and crash restart durability
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name karaoke-ci -p 127.0.0.1:3310:3000 -v karaoke-ci-data:/var/data \
+            -e PUBLIC_BASE_URL=https://ci.example.test \
+            -e INITIAL_ADMIN_USERNAME=ci-admin \
+            -e INITIAL_ADMIN_PASSWORD=ci-only-fixture-passphrase \
+            smart-karaoke-ci
+          wait_healthy() {
+            for attempt in {1..40}; do
+              if curl --fail --silent http://127.0.0.1:3310/healthz; then return 0; fi
+              sleep 1
+            done
+            docker logs karaoke-ci
+            return 1
+          }
+          wait_healthy
+          docker exec karaoke-ci node -e "if(require('node:fs').statSync('/var/data/db/karaoke.sqlite').uid!==1000)process.exit(1)"
+          docker kill --signal=KILL karaoke-ci
+          docker start karaoke-ci
+          wait_healthy
+          docker exec karaoke-ci node -e "const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync('/var/data/db/karaoke.sqlite',{readOnly:true});if(d.prepare('SELECT username FROM users').get().username!=='ci-admin')process.exit(1);d.close()"
+      - name: Container diagnostics
+        if: failure()
+        run: docker logs karaoke-ci

@@ -5,7 +5,7 @@ Date: 2026-12-31. Actual workspace: `E:\WORK AI\SMART KARAOKE PRO`. Windows kern
 | Check | Observed result |
 |---|---|
 | `pwsh -NoProfile -File scripts/windows/setup.ps1` | PASS: npm ci, lint/typecheck/test/build, app-only ACL setup; no default password |
-| `npm run check` | PASS: ESLint, strict TypeScript, 54 tests / 5 files, production Vite/server build |
+| `npm run check` | PASS: ESLint, strict TypeScript, 61 tests / 6 files, production Vite/server/operations build |
 | `npm run test:e2e` | PASS in local Edge headless: two browser tests, independent authenticated Admin/paired Player/guest contexts |
 | `npm run secrets` | PASS: candidate source paths/content and browser build checked without printing secret values; staged diff review also required |
 | npm audit during fresh install/ci | PASS: 0 vulnerabilities after pinning compatible TypeScript and patched glob override |
@@ -20,6 +20,8 @@ Backend tests cover 100 queue items, revision collision, duplicate warnings, cle
 Browser flow covers first-run account setup, automatic separate Player connection, actual mocked command acknowledgements, next on ended, reorder, favorites/history/playlist creation, guest request approval, reconnect pause, explicit code-free screen replacement and Player offline. No IFrame exists on Admin. Screenshots are under `docs/screenshots`; only generated test usernames/metadata are visible, not credentials/pair codes.
 
 Code-free connection update: added tests for automatic local player-only grants/reuse, remote admin/CSRF enforcement, forwarded-origin boundaries and explicit takeover without a code. Browser flow now opens a fresh Player context and connects automatically without entering a code or clicking Connect, including reload and replacement-screen validation.
+
+Hosting update: 7 additional tests cover HTTPS origin detection, Secure cookies, hosted first-admin creation without public setup, missing initial credentials, preserving an existing admin, persistent-volume path guards, runtime lock ownership/recovery and independent SQLite persistence. Local Edge flow rerun passed 2/2 after the changes. Docker engine is not installed locally; Linux container build/crash smoke is a GitHub Actions job whose remote result remains unverified until inspected.
 
 Measured UI round trip (click to expected actual state and APPLIED) is recorded in `docs/browser-metrics.json`: 10 local headless samples. This is a localhost mock metric, **not** physical LAN latency or YouTube startup. Use the JSON values from the final browser run; do not extrapolate to TV, Wi-Fi, ads or live video.
 

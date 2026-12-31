@@ -1,28 +1,34 @@
 import { createApp } from './app.js';
 import { configuration } from './config.js';
-import { mkdirSync, openSync, closeSync, writeFileSync, unlinkSync, existsSync } from 'node:fs';
+import { writeFileSync, unlinkSync, existsSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { acquireRuntimeLock } from './runtime.js';
 const config = configuration();
-mkdirSync(config.DATA_DIR, { recursive: true });
-const lockPath = path.join(config.DATA_DIR, 'server.lock');
-const lock = openSync(lockPath, 'wx', 0o600);
-writeFileSync(lock, JSON.stringify({ pid: process.pid, entry: fileURLToPath(import.meta.url) }));
-const { app } = await createApp(config);
+const lock = acquireRuntimeLock(config.RUNTIME_DIR, fileURLToPath(import.meta.url));
+let context: Awaited<ReturnType<typeof createApp>>;
+try {
+  context = await createApp(config);
+} catch (err) {
+  lock.release();
+  throw err;
+}
+const { app } = context;
 try {
   await app.listen({ host: config.HOST, port: config.PORT });
 } catch (e) {
-  closeSync(lock);
-  unlinkSync(lockPath);
+  lock.release();
   await app.close();
   throw e;
 }
 const stopToken = randomBytes(32).toString('hex');
 const pipeName = `smart-karaoke-${randomBytes(12).toString('hex')}`;
 const pipePath =
-  process.platform === 'win32' ? `\\\\.\\pipe\\${pipeName}` : path.join(config.DATA_DIR, `${pipeName}.sock`);
+  process.platform === 'win32'
+    ? `\\\\.\\pipe\\${pipeName}`
+    : path.join(config.RUNTIME_DIR, `${pipeName}.sock`);
 const pipe = createServer((client) => {
   let data = '';
   client.setTimeout(2000, () => client.destroy());
@@ -41,11 +47,17 @@ const pipe = createServer((client) => {
     }
   });
 });
-await new Promise<void>((resolve, reject) => {
-  pipe.once('error', reject);
-  pipe.listen(pipePath, resolve);
-});
-const runtimePath = path.join(config.DATA_DIR, 'runtime.json');
+try {
+  await new Promise<void>((resolve, reject) => {
+    pipe.once('error', reject);
+    pipe.listen(pipePath, resolve);
+  });
+} catch (err) {
+  await app.close();
+  lock.release();
+  throw err;
+}
+const runtimePath = path.join(config.RUNTIME_DIR, 'runtime.json');
 writeFileSync(
   runtimePath,
   JSON.stringify({
@@ -64,8 +76,8 @@ async function stop() {
   stopping = true;
   pipe.close();
   await app.close();
-  closeSync(lock);
-  for (const file of [runtimePath, lockPath]) if (existsSync(file)) unlinkSync(file);
+  lock.release();
+  if (existsSync(runtimePath)) unlinkSync(runtimePath);
   process.exit(0);
 }
 process.on('SIGTERM', stop);

@@ -5,7 +5,12 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { backupDatabase } from './backup.js';
 export async function restoreDatabase(file: string, dataDir: string, backupDir: string) {
-  if (existsSync(path.join(dataDir, 'runtime.json')) || existsSync(path.join(dataDir, 'server.lock')))
+  const runtimeDir = path.resolve(process.env.RUNTIME_DIR ?? dataDir);
+  if (
+    [dataDir, runtimeDir].some(
+      (dir) => existsSync(path.join(dir, 'runtime.json')) || existsSync(path.join(dir, 'server.lock')),
+    )
+  )
     throw new Error('Stop the app and resolve its lock before restore');
   const manifest = JSON.parse(readFileSync(`${file}.json`, 'utf8'));
   if (

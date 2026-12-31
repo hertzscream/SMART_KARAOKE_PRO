@@ -106,7 +106,10 @@ function AuthScreen({ setup, allowed, onDone }: { setup: boolean; allowed: boole
           {setup ? 'ตั้งค่าครั้งแรกบนเครื่อง Server · ไม่มีรหัสผ่านเริ่มต้น' : 'เข้าสู่ระบบเพื่อควบคุมคิวและเชื่อมต่อจอ Player'}
         </p>
         {setup && !allowed ? (
-          <p role="alert">เปิดหน้านี้จาก localhost บนเครื่อง Server เพื่อสร้างบัญชี</p>
+          <p role="alert">
+            ติดต่อเจ้าของระบบเพื่อตั้งบัญชีผู้ดูแล / Ask the owner to configure the admin account on the hosting
+            dashboard.
+          </p>
         ) : (
           <form
             onSubmit={async (e) => {
@@ -164,7 +167,7 @@ function AuthScreen({ setup, allowed, onDone }: { setup: boolean; allowed: boole
           </form>
         )}
         <div className="local-note">
-          <Wifi size={16} /> Local server · ข้อมูลเก็บบนเครื่องนี้
+          <Wifi size={16} /> ข้อมูลเก็บบน Server ของห้อง · Room server storage
         </div>
       </div>
       <Footer />

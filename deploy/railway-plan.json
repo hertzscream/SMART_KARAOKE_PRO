@@ -1,0 +1,18 @@
+{
+  "description": "Reviewable deployment inputs for Railway dashboard/MCP; this is not a railway.json Config-as-Code file.",
+  "projectName": "SMART KARAOKE PRO",
+  "serviceName": "smart-karaoke-pro",
+  "source": { "repo": "hertzscream/SMART_KARAOKE_PRO", "branch": "main", "dockerfile": "Dockerfile" },
+  "replicas": 1,
+  "volume": { "mountPath": "/var/data", "required": true, "freePlanCapacityGB": 0.5 },
+  "healthcheckPath": "/healthz",
+  "variables": {
+    "NODE_ENV": "production", "HOST": "0.0.0.0", "TRUST_PROXY": "true", "YOUTUBE_PROVIDER": "mock",
+    "DATA_DIR": "/var/data/db", "BACKUP_DIR": "/var/data/backups", "LOG_DIR": "/var/data/logs", "RUNTIME_DIR": "/tmp/smart-karaoke",
+    "RAILWAY_DEPLOYMENT_OVERLAP_SECONDS": "0", "RAILWAY_DEPLOYMENT_DRAINING_SECONDS": "30", "RAILWAY_HEALTHCHECK_TIMEOUT_SEC": "120"
+  },
+  "ownerEnteredPrivateVariables": ["INITIAL_ADMIN_USERNAME", "INITIAL_ADMIN_PASSWORD"],
+  "optionalPrivateVariables": ["YOUTUBE_API_KEY"],
+  "publicUrl": "Generate a Railway HTTPS domain, then allow RAILWAY_PUBLIC_DOMAIN detection or set PUBLIC_BASE_URL to the verified real URL.",
+  "deploymentGate": "Connect the owner's Railway account, verify actual plan/limits, select workspace, and review charges before any paid change. Never publish with an ephemeral database or multiple replicas."
+}
