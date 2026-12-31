@@ -154,7 +154,12 @@ test('public room opens immediately with no username/password and its Player con
   await expect(page.locator('.provider-badge')).toContainText('PUBLIC');
   const context = await browser.newContext();
   const player = await context.newPage();
+  const controllerContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const controller = await controllerContext.newPage();
   try {
+    await controller.goto(`${origin}/admin`);
+    const monitor = controller.getByRole('region', { name: 'จอที่กำลังเล่น', exact: true });
+    await expect(monitor.getByText('ยังไม่มีเพลงบนจอ', { exact: true })).toBeVisible();
     await player.goto(`${origin}/player/main`);
     await expect(player.getByText('CONNECTED', { exact: true })).toBeVisible();
     await page.getByRole('textbox', { name: 'ค้นหาเพลงหรือลิงก์ YouTube' }).fill('test');
@@ -162,9 +167,22 @@ test('public room opens immediately with no username/password and its Player con
     await page.locator('.song-card').first().getByRole('button', { name: 'เพิ่มลงคิว', exact: true }).click();
     await page.getByRole('button', { name: 'Play', exact: true }).click();
     await expect(page.locator('.now-playing .state-tag')).toHaveText('PLAYING');
+    await expect(monitor.locator('h2')).toContainText('ทดสอบระบบ 1');
+    await expect(monitor.getByRole('status')).toHaveText('กำลังเล่นบนจอ Player');
+    await expect(monitor.locator('.monitor-preview')).toBeVisible();
+    await controller.getByRole('button', { name: 'Pause', exact: true }).click();
+    await expect(page.locator('.now-playing .state-tag')).toHaveText('PAUSED');
+    await expect(monitor.getByRole('status')).toHaveText('พักการเล่นอยู่');
+    await context.close();
+    await expect(monitor.getByRole('status')).toHaveText('Player ออฟไลน์ · รอจอเชื่อมต่ออีกครั้ง');
+    expect(await controller.locator('iframe').count()).toBe(0);
+    expect(await controller.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+      true,
+    );
     await page.goto(`${origin}/admin/settings`);
     await expect(page.locator('input[type=password]')).toHaveCount(0);
   } finally {
     await context.close();
+    await controllerContext.close();
   }
 });

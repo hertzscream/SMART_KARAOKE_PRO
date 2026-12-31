@@ -510,35 +510,68 @@ function Queue({
     </section>
   );
 }
-function NowPlaying({ s, command }: { s: Snapshot; command: (type: string, value?: any) => void }) {
+function NowPlaying({
+  s,
+  connected,
+  command,
+}: {
+  s: Snapshot;
+  connected: boolean;
+  command: (type: string, value?: any) => void;
+}) {
   const t = useT();
   const q = s.queue.find((x) => x.id === s.currentId);
   const [seek, setSeek] = useState<number | null>(null);
   const [vol, setVol] = useState<number | null>(null);
   return (
-    <section className="now-playing">
+    <section className="now-playing" aria-label={t('จอที่กำลังเล่น', 'Player monitor')}>
       <div className="section-heading">
-        <span className="eyebrow">NOW ON STAGE</span>
-        <span className={s.online ? 'live-dot' : 'offline-dot'}>{s.online ? 'CONNECTED' : 'OFFLINE'}</span>
+        <strong className="monitor-heading">
+          <Monitor size={17} />
+          {t('จอที่กำลังเล่น', 'Player monitor')}
+        </strong>
+        <span className={connected && s.online ? 'live-dot' : 'offline-dot'}>
+          {connected && s.online ? 'CONNECTED' : 'OFFLINE'}
+        </span>
       </div>
-      <div className="now-art">
-        <div className="vinyl">
-          <div className="vinyl-label">
-            <Mic2 size={28} />
+      <div className="monitor-preview">
+        {q ? (
+          <Art m={q.metadata} />
+        ) : (
+          <div className="monitor-empty">
+            <Monitor size={34} />
+            <span>{t('ยังไม่มีเพลงบนจอ', 'No song on screen')}</span>
           </div>
-        </div>
-        <span className="mini-spark spark-one" />
-        <span className="mini-spark spark-two" />
+        )}
+        <span className="monitor-caption">{t('ภาพปกเพลงบน Player', 'Player song artwork')}</span>
       </div>
       <h2>{q?.metadata?.title ?? (q ? q.ref : t('ค่ำคืนนี้ เริ่มที่เพลงแรก', 'Your night starts here'))}</h2>
       <p className="muted">
         {q
-          ? q.singer || q.metadata?.channel
+          ? [q.metadata?.channel, q.singer ? `${t('ผู้ร้อง', 'Singer')}: ${q.singer}` : '']
+              .filter(Boolean)
+              .join(' · ')
           : t('เลือกเพลง แล้วกดเล่นเมื่อ Player พร้อม', 'Choose a song. Connect your Player.')}
       </p>
       <span className="state-tag" aria-live="polite">
         {s.actual}
       </span>
+      <p className="monitor-status" role="status">
+        {!connected
+          ? t('การเชื่อมต่อขาด · ข้อมูลล่าสุดอาจไม่ตรงกับจอ', 'Connection lost · Displaying last known state')
+          : !s.online
+            ? t('Player ออฟไลน์ · รอจอเชื่อมต่ออีกครั้ง', 'Player offline · Waiting for the screen')
+            : ((
+                {
+                  PLAYING: t('กำลังเล่นบนจอ Player', 'Playing on the Player'),
+                  PAUSED: t('พักการเล่นอยู่', 'Playback paused'),
+                  BUFFERING: t('กำลังโหลดวิดีโอ', 'Buffering video'),
+                  STOPPED: t('หยุดเล่นแล้ว', 'Playback stopped'),
+                  ENDED: t('เล่นจบแล้ว', 'Playback ended'),
+                  ERROR: t('Player พบปัญหา · ตรวจสอบที่จอเล่น', 'Player error · Check the screen'),
+                } as Record<string, string>
+              )[s.actual] ?? t('รอ Player รายงานสถานะ', 'Waiting for Player status'))}
+      </p>
       <div className="seek-control">
         <input
           aria-label={t('ตำแหน่งเล่น', 'Seek')}
@@ -1389,7 +1422,7 @@ function Admin({ user, reload }: { user: { username: string; public?: boolean };
             <aside className="right-rail">
               {s ? (
                 <>
-                  <NowPlaying s={s} command={command} />
+                  <NowPlaying s={s} connected={connected} command={command} />
                   {page !== 'queue' && <Queue snapshot={s} command={command} act={act} />}
                 </>
               ) : (
