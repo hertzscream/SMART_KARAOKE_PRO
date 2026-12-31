@@ -25,6 +25,10 @@ Hosting update: 7 additional tests cover HTTPS origin detection, Secure cookies,
 
 Owner-requested public mode: 2 more backend tests verify automatic no-password controller sessions, CSRF/device guards, disabled password forms/endpoints and revocation of public identity authority when switched back to private. A third browser test opens /admin without entering any username/password, connects a fresh Player context and verifies PLAYING. Final local totals: 63 backend tests and 3 browser tests passed.
 
+## Actual online validation
+
+Railway Docker/Linux deployment d445b1e8-2132-4921-a9ed-95ab7357760e reached SUCCESS on commit 4c27b25509eab19e5c2e74f0f7d427f5116306f7. At 2026-12-31T07:59:38Z, `node scripts/verify-online.mjs https://smart-karaoke-pro-production.up.railway.app` passed HTTPS health/admin 200, public session and no username/password fields, separate fresh Player context connected, PLAYING/APPLIED from remote demo Player, responsive document width and cleanup of only the generated test queue/history. Machine-readable result: ONLINE_VERIFICATION.json. Screenshots: online-admin.png, online-player.png, online-mobile.png. Provider remains mock; no external music was selected/fetched. Volume live at /var/data, 500 MB; no deliberate cloud crash/restart or production restore test was performed.
+
 Measured UI round trip (click to expected actual state and APPLIED) is recorded in `docs/browser-metrics.json`: 10 local headless samples. This is a localhost mock metric, **not** physical LAN latency or YouTube startup. Use the JSON values from the final browser run; do not extrapolate to TV, Wi-Fi, ads or live video.
 
 Code-free update run 2026-12-31T07:22:19Z: p95 **92.7 ms**, 10 samples (45.4–92.7 ms). Local mock target under 500 ms was met; physical LAN target remains NOT RUN.

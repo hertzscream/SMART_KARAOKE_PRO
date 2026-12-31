@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-12-31T07:59:38.824Z",
+  "url": "https://smart-karaoke-pro-production.up.railway.app",
+  "health": true,
+  "adminHtml": true,
+  "publicAccess": true,
+  "noLogin": true,
+  "playerConnected": true,
+  "playbackApplied": true,
+  "cleanup": true,
+  "skipped": []
+}

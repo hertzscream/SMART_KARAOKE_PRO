@@ -2,9 +2,9 @@
 
 ระบบคิวคาราโอเกะบน Windows Server เครื่องนี้: React Admin + Player แยกจอ, Fastify/Socket.IO และ SQLite เก็บข้อมูลจริง ภาษาไทยเป็นค่าเริ่มต้น
 
-**สถานะ: Local demo / release candidate 0.1 — ยังไม่รับรอง production หรือ YouTube จริงบน TV/มือถือ** Demo เงียบ ไม่มีไฟล์เพลง เสียง หรือวิดีโอ และไม่เลือกเพลงจริงมาเป็นข้อมูลตัวอย่าง
+**สถานะ: Demo ออนไลน์ / release candidate 0.1** เปิด [Admin ออนไลน์](https://smart-karaoke-pro-production.up.railway.app/admin) และ [Player ออนไลน์](https://smart-karaoke-pro-production.up.railway.app/player/main) ได้ทันที ไม่ต้องใส่ username/password ตรวจ HTTPS, public session, Player และคำสั่ง APPLIED บนเว็บจริงแล้ว Demo ยังเงียบ ไม่มีเพลงหรือวิดีโอจริง ต้องตั้ง YouTube API key ก่อนใช้งานสื่อจริง
 
-เตรียม Docker และขั้นตอน deploy ออนไลน์ไว้แล้ว ดู [DEPLOY_ONLINE_TH.md](docs/DEPLOY_ONLINE_TH.md) ยังต้องเชื่อมบัญชีโฮสต์และตรวจ public URL ก่อนถือว่าออนไลน์
+Deploy บน Railway สำเร็จด้วย Docker + volume 500 MB ในบัญชี Trial ไม่มีการอัปเกรดแพ็กเกจ ดู [DEPLOY_ONLINE_TH.md](docs/DEPLOY_ONLINE_TH.md) และ [ผลตรวจเว็บจริง](docs/ONLINE_VERIFICATION.json)
 
 ตามคำขอล่าสุด โฮสต์ออนไลน์ตั้ง `ACCESS_MODE=public` เพื่อเปิด /admin และ Player ได้ทันทีโดยไม่มี username/password ผู้ที่เปิด URL ได้สามารถควบคุมห้องได้ ค่าเริ่มต้นใน .env.example ยังเป็น private สำหรับการติดตั้งใหม่
 
@@ -67,4 +67,4 @@ pwsh -NoProfile -File .\scripts\windows\restore.ps1 -BackupFile 'E:\path\reviewe
 
 `npm run dev` และ `npm run dev:web` สำหรับแก้ frontend ใช้ Vite proxy; หากทดสอบ auth ผ่านพอร์ต Vite ต้องตั้ง `PUBLIC_BASE_URL=http://127.0.0.1:5173` และให้ Host/Origin proxy ตรงกัน แนะนำ `npm run build` + production server สำหรับ acceptance tests ที่ตรวจ origin เข้มงวด
 
-อัปโหลดโค้ดแล้วที่ [hertzscream/SMART_KARAOKE_PRO](https://github.com/hertzscream/SMART_KARAOKE_PRO) บน branch `main` โดยไม่รวม .env/ฐานข้อมูล/ไฟล์ลับ Runtime ยังอยู่ localhost; การขึ้นโฮสต์ต้องกำหนด Server และ HTTPS เพิ่ม ดู [GitHub workflow](docs/GITHUB_WORKFLOW.md)
+อัปโหลดโค้ดแล้วที่ [hertzscream/SMART_KARAOKE_PRO](https://github.com/hertzscream/SMART_KARAOKE_PRO) บน branch `main` โดยไม่รวม .env/ฐานข้อมูล/ไฟล์ลับ มี runtime ทั้ง localhost และ Railway HTTPS โฮสต์ปัจจุบัน pin commit ที่ทดสอบแล้ว การ push เอกสารใหม่ไม่ deploy อัตโนมัติ ดู [GitHub workflow](docs/GITHUB_WORKFLOW.md)

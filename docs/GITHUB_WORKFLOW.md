@@ -1,6 +1,6 @@
 # Local Git / private GitHub workflow
 
-Source uploaded to the owner's existing [hertzscream/SMART_KARAOKE_PRO](https://github.com/hertzscream/SMART_KARAOKE_PRO) repository, branch `main`. The initially empty remote was checked before push; uploaded source commit a1aec140ea7b91eb338e4eb0f62ec97d5ad3e70c was verified with git ls-remote. Runtime remains this Windows PC. No hosting deployment has been configured.
+Source uploaded to the owner's existing [hertzscream/SMART_KARAOKE_PRO](https://github.com/hertzscream/SMART_KARAOKE_PRO) repository, branch `main`. The initially empty remote was checked before push. Runtime is available locally and on Railway at https://smart-karaoke-pro-production.up.railway.app. Railway source is pinned to verified public-mode commit 4c27b25509eab19e5c2e74f0f7d427f5116306f7; later documentation-only pushes do not redeploy automatically. To update runtime, test a reviewed commit, take a backup and explicitly deploy that commit.
 
 Before a commit: run npm run check, inspect staged diff and secrets, verify .env/data/backups/logs/node_modules/dist are excluded. `.github/workflows/ci.yml` is provided as optional reviewable CI; it runs only after an owner-approved push to a repository with Actions enabled. No real API key, deploy or media fetch.
 

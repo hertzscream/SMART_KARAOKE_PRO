@@ -1,6 +1,6 @@
 # Known limitations / live prerequisites
 
-- Release candidate for localhost mock use. Real API key, owner-selected authorized YouTube media, TV/phone playback, autoplay/ads/restriction behavior and trusted LAN HTTPS have NOT been live-validated.
+- Release candidate with a verified public silent demo on Railway and local mock use. Real API key, owner-selected authorized YouTube media, TV/phone playback, autoplay/ads/restriction behavior and trusted LAN HTTPS have NOT been live-validated.
 - One enforced room `main`, one administrator created at first setup. Operator RBAC exists at server authorization level but no user-provisioning UI. Favorites/playlists are a shared room library, not per-user isolation.
 - Live errors stop for manual action; no auto-error skipping policy. This conservative behavior avoids skipping an entire queue on identity/network errors.
 - Region check fixed to TH. Language changes core navigation/controls and preferences, but some descriptive copy/guest/privacy/player text remains bilingual or Thai. YouTube playlist import uses explicit pages of up to 50 items, capped at 500 saved refs, and needs live API validation.
@@ -13,6 +13,6 @@
 - Windows CIM access was restricted in the initial sandbox. Complete firewall/profile/service/OS-edition inventory and any deployment changes require owner review.
 - SQLite is local disk only. No HA, distributed workers or public internet multi-tenant support.
 - Node 24.18 built-in node:sqlite is documented Stability 1.2 (release candidate). Its actual SQL/backup behavior is tested here; requalify runtime/API compatibility before production upgrades.
-- Docker/Railway deployment support is prepared, including initial admin bootstrap and persistent-volume guards. The owner's Railway account is connected and a trial project/service/domain allocated. Owner explicitly chose public access with no username/password; any visitor can control the room. Public deployment still needs a successful build and verified health/control. Docker/Linux build has not been executed locally because no Docker engine is installed; a Linux CI smoke job is provided. Trial credits and 500 MB volume limit were checked on the actual account; no paid plan was selected.
+- Railway Docker/Linux deployment reached SUCCESS and external HTTPS/browser control checks passed; there is no local Docker engine. Owner explicitly chose public access with no username/password, so any visitor can control the room. Source is pinned to verified commit 4c27b25509eab19e5c2e74f0f7d427f5116306f7. Trial credits and 500 MB volume were verified; no paid plan selected. Free/trial may sleep or suspend at limits. Linux CI crash smoke and cloud restart/restore drill remain unverified.
 
 These gaps prevent a production-ready claim. See TEST_REPORT.md for observed automated outcomes and NOT RUN live checks.

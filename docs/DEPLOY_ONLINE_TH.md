@@ -1,10 +1,10 @@
 # Deploy ออนไลน์ — Railway + persistent SQLite
 
-**สถานะ: เชื่อมบัญชี Railway แล้ว สร้าง project/service และขอโดเมนแล้ว กำลังเตรียม deploy โหมดสาธารณะตามคำขอเจ้าของ** ไม่ต้องตั้ง username/password ในโหมดนี้ ต้องตรวจ build/health/control ก่อนระบุว่าใช้งานออนไลน์ได้
+**สถานะ: Deploy และตรวจ Demo ออนไลน์สำเร็จแล้ว** [Admin](https://smart-karaoke-pro-production.up.railway.app/admin) · [Player](https://smart-karaoke-pro-production.up.railway.app/player/main) เปิดแล้วใช้งานได้ทันที ไม่ต้องตั้ง username/password ในโหมดนี้
 
 เจ้าของระบุให้เปิดลิงก์แล้วใช้งานทันที จึงตั้ง `ACCESS_MODE=public`: ผู้ที่เข้าถึง URL สามารถควบคุมคิวและตั้งค่าห้องได้ ไม่มีหน้าล็อกอินหรือรหัสจับคู่ API key ยังคงอยู่ฝั่ง Server ส่วน session/CSRF/Origin/active-device checks ยังใช้ป้องกัน cross-origin และจอซ้ำ โหมด guest ไม่ใช่ขอบเขตกั้นผู้ดูแลในห้องสาธารณะ ผู้ใช้สามารถเปิด /admin ได้เอง อย่าใช้โหมดนี้กับข้อมูลส่วนตัวที่ต้องจำกัดผู้เข้าถึง
 
-Project: `a23dcf08-07ba-4be4-90fd-8de33036209a`, service: `898b022b-e993-43ff-b3bc-4f839bc420b5`, environment production: `64dc34bd-e796-49b8-9297-3317dfc4755d`. โดเมนที่ Railway จัดสรร: `smart-karaoke-pro-production.up.railway.app` — การจัดสรรโดเมนไม่ใช่หลักฐานว่าเว็บพร้อมใช้งาน
+Project: `a23dcf08-07ba-4be4-90fd-8de33036209a`, service: `898b022b-e993-43ff-b3bc-4f839bc420b5`, environment production: `64dc34bd-e796-49b8-9297-3317dfc4755d`. Deployment `d445b1e8-2132-4921-a9ed-95ab7357760e` SUCCESS, commit `4c27b25509eab19e5c2e74f0f7d427f5116306f7`, region iad, volume 500 MB ที่ /var/data ตรวจ URL จริง 2026-12-31T07:59:38Z: health/admin HTTP 200, public session/no login, Player connected และ PLAY ได้ APPLIED พร้อมล้างข้อมูลทดสอบแล้ว ดู ONLINE_VERIFICATION.json และภาพ online-* ใน docs/screenshots
 
 Source: [hertzscream/SMART_KARAOKE_PRO](https://github.com/hertzscream/SMART_KARAOKE_PRO), branch `main`. ตรวจบัญชีจริงได้เป็น Trial, credit $5, ไม่มี paid plan/ยอดเรียกเก็บ ตอนสร้าง service จำกัด RAM 0.5 GB, CPU ไม่เกิน 1, เปิด sleep ตามแพ็กเกจและขอ volume 500 MB (ขีดจำกัดจริงของบัญชีนี้) ไม่มีการอัปเกรดแพ็กเกจ
 
@@ -53,8 +53,8 @@ Restore ต้องหยุด service ก่อน ใช้ backup ที่
 
 ## ผลทดสอบและ blocker
 
-การทดสอบ Windows/local mock ไม่ใช่หลักฐานว่า Docker หรือ public Railway deploy ผ่าน ดู TEST_REPORT.md สำหรับผลที่รันจริง Docker/volume/crash smoke test เตรียมเป็น Linux GitHub Actions job; ถ้ายังไม่มีผล run จริง ต้องระบุ NOT RUN/ยังไม่ยืนยัน ไม่มี Docker engine ใน workspace นี้
+ไม่มี Docker engine ใน workspace นี้ แต่ Railway build Docker image และ deploy Linux สำเร็จจริงแล้ว ตรวจ browser จากภายนอกผ่าน HTTPS และสอง context แยกกันได้ ส่วน Docker crash-restart smoke job ใน GitHub Actions ยังไม่ได้ตรวจผล ไม่รวมเป็นข้ออ้างว่าผ่าน การทดสอบ TV/มือถือจริงและ YouTube จริงยัง NOT RUN
 
-บัญชีโฮสต์เชื่อมแล้วและเลือกโหมด public ที่ไม่ต้องมี credentials ยังต้องตรวจ deployment/URL จริง ไม่อ้างว่าระบบออนไลน์แล้วจากการ push GitHub หรือสร้างโดเมนเพียงอย่างเดียว
+บัญชีโฮสต์เชื่อมแล้ว เลือก public mode และตรวจ deployment/URL จริงครบสำหรับ Demo เงียบ ไม่ใช่เพียง push GitHub หรือจองโดเมน ปัจจุบัน source pin commit ที่ตรวจแล้ว จึงต้องเลือก commit ใหม่อย่างชัดเจนเมื่ออัปเดต app; การ push เอกสารอย่างเดียวไม่เปลี่ยน runtime
 
 เอกสาร: [Volumes](https://docs.railway.com/volumes), [provided variables](https://docs.railway.com/variables/reference), [Infrastructure as Code](https://docs.railway.com/infrastructure-as-code), [pricing](https://railway.com/pricing).
