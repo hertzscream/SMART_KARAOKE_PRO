@@ -1,0 +1,66 @@
+# SMART KARAOKE PRO
+
+ระบบคิวคาราโอเกะบน Windows Server เครื่องนี้: React Admin + Player แยกจอ, Fastify/Socket.IO และ SQLite เก็บข้อมูลจริง ภาษาไทยเป็นค่าเริ่มต้น
+
+**สถานะ: Local demo / release candidate 0.1 — ยังไม่รับรอง production หรือ YouTube จริงบน TV/มือถือ** Demo เงียบ ไม่มีไฟล์เพลง เสียง หรือวิดีโอ และไม่เลือกเพลงจริงมาเป็นข้อมูลตัวอย่าง
+
+## เริ่มบนเครื่องนี้
+
+ต้องใช้ Node.js 24 LTS >=24.18.0 และ PowerShell 7 เปิด Terminal:
+
+```powershell
+Set-Location -LiteralPath 'E:\WORK AI\SMART KARAOKE PRO'
+npm ci
+npm run check
+pwsh -NoProfile -File .\scripts\windows\start.ps1
+```
+
+หรือใช้ `pwsh -NoProfile -File .\scripts\windows\setup.ps1` สำหรับติดตั้ง ตรวจ build/tests สร้าง .env และจำกัด ACL โฟลเดอร์ข้อมูลของแอป ตัว setup ไม่เปลี่ยน firewall/Task Scheduler
+
+- Admin: <http://127.0.0.1:3000/admin>
+- Player: <http://127.0.0.1:3000/player/main>
+- Guest: <http://127.0.0.1:3000/request/main> (ปิดเริ่มต้น)
+- Health: <http://127.0.0.1:3000/healthz>
+
+URL เหล่านี้เป็น localhost ใช้บนเครื่อง Server นี้เท่านั้น พอร์ตตรวจว่าว่างก่อนเริ่มพัฒนา ไม่ใช่หลักฐานว่าเปิดใช้งาน LAN แล้ว ดูสถานะจริงด้วย `scripts/windows/status.ps1`
+
+เปิด Admin ครั้งแรกแล้วตั้งชื่อผู้ใช้ ASCII 3–40 ตัวและรหัสผ่านอย่างน้อย 12 ตัว ไม่มีบัญชีหรือรหัสผ่านเริ่มต้น รหัสผ่านไม่แสดงขณะพิมพ์ การตั้งบัญชีครั้งแรกจำกัด loopback และ setup cookie อายุ 10 นาที
+
+1. กด **จับคู่จอ** ใน Admin จะได้รหัส 8 หลัก ใช้ครั้งเดียวใน 2 นาที
+2. เปิด Player อีกหน้าต่าง/อีก browser session กรอกรหัส แล้วกด **เริ่มใช้งาน / Connect Player** บนจอนั้น
+3. ใน Demo ค้นหาข้อความใดก็ได้ จะได้รายการจำลอง 8 รายการ เพิ่มลงคิวและกด Play การควบคุมจะเปลี่ยนสถานะจริงของ demo adapter โดยไม่มีเสียง
+4. ทดสอบ Pause, Stop, Seek, Next, volume และปุ่ม **จำลองจบเพลง** บน Player
+5. ปุ่มเพิ่มซ้ำต้องยืนยัน, Play Now ข้ามเพลงปัจจุบันไปประวัติ, Previous เริ่มเพลงปัจจุบันใหม่เมื่อเกิน 3 วินาที ถ้าไม่เกินจะย้อนรายการล่าสุดในประวัติ
+6. หน้า Player ที่ reconnect จะ cue ในสถานะพัก ต้องกดเล่นอีกครั้ง ไม่ replay คำสั่งเก่า
+
+## ข้อมูลและความปลอดภัย
+
+เริ่มต้น bind `127.0.0.1:3000`, SQLite `data/karaoke.sqlite`, backup `backups/`, log `logs/` แยกจาก `dist/web` และถูก ignore จาก Git ฐานข้อมูลต้องอยู่ local disk ไม่ใช่ OneDrive/SMB ข้อมูล .env, session cookie และ runtime.json มีความลับ ห้ามส่งในแชต/commit
+
+ตั้งค่า YouTube จริงใน `.env` บนเครื่องนี้เท่านั้นตาม [YOUTUBE_SETUP_TH.md](docs/YOUTUBE_SETUP_TH.md) ปรับ provider เป็น `youtube` แล้ว restart ผู้ใช้เลือกเนื้อหาที่มีสิทธิ์เอง ระบบใช้ official IFrame ที่มองเห็นได้ ไม่ดาวน์โหลด แยกเสียง หรือปรับ pitch/tempo ไม่มีตัวเล่นในหน้า Admin
+
+ห้ามใช้ HTTP ธรรมดาส่งรหัสผ่านข้าม LAN งาน LAN ต้อง review HTTPS ที่อุปกรณ์ trust, proxy, IP/subnet และ firewall ก่อน ยังไม่มีการเปลี่ยนสิ่งเหล่านี้ในเครื่อง
+
+## คำสั่งดูแล
+
+```powershell
+pwsh -NoProfile -File .\scripts\windows\status.ps1
+pwsh -NoProfile -File .\scripts\windows\backup.ps1
+pwsh -NoProfile -File .\scripts\windows\stop.ps1
+```
+
+Restore ต้องตรวจไฟล์พร้อม manifest แล้วอนุมัติเขียนทับชัดเจน:
+
+```powershell
+pwsh -NoProfile -File .\scripts\windows\restore.ps1 -BackupFile 'E:\path\reviewed-backup.sqlite' -ConfirmOverwrite
+```
+
+อ่าน [คู่มือ Windows](docs/DEPLOY_WINDOWS_TH.md), [backup/restore](docs/BACKUP_RESTORE.md), [ข้อจำกัด](docs/KNOWN_LIMITATIONS.md), [รายงานทดสอบ](docs/TEST_REPORT.md) ก่อนใช้งานจริง
+
+## พัฒนา
+
+`npm run check` = lint + strict typecheck + unit/integration tests + production build; `npm run test:e2e` ใช้ Edge ที่ติดตั้งไว้ สร้างข้อมูลทดสอบแยกใต้ data/e2e-* ไม่ต้องมี YouTube key ไม่มีเพลงจริงใน tests
+
+`npm run dev` และ `npm run dev:web` สำหรับแก้ frontend ใช้ Vite proxy; หากทดสอบ auth ผ่านพอร์ต Vite ต้องตั้ง `PUBLIC_BASE_URL=http://127.0.0.1:5173` และให้ Host/Origin proxy ตรงกัน แนะนำ `npm run build` + production server สำหรับ acceptance tests ที่ตรวจ origin เข้มงวด
+
+Git ใช้เก็บโค้ดเท่านั้น ยังไม่มี remote/GitHub repository หรือ push ดู [GitHub workflow](docs/GITHUB_WORKFLOW.md)

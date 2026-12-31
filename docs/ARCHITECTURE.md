@@ -1,0 +1,17 @@
+# Architecture
+
+Browser Admin and visible Player connect to the same origin. Fastify serves the Vite production build and `/api/v1`. Socket.IO accepts only authenticated admin/operator sessions or paired device cookies. One room `main` and one leased active Player are deliberately enforced. No hidden/admin IFrame.
+
+React components manage transient inputs; server snapshots are the source of truth for persistent state. Server SQLite transactions govern queue/current/epoch/revision. IFrame/mock events govern actual playback, not button clicks. `DISPATCHED` and `ACKED` do not imply `APPLIED`. Timeout is 8 seconds, heartbeat lease 12 seconds, device heartbeat/state every 1.5 seconds; position is persisted at most every 10 seconds plus shutdown/disconnect. State/settings writes occur only on changes.
+
+Queue states: QUEUED, CURRENT, COMPLETED, SKIPPED, REMOVED. A partial unique index permits at most one CURRENT per room. Revision mismatch returns 409. Current cannot be reordered/removed through upcoming endpoints. Stop retains current. Manual next records skipped history. Valid ENDED completes current once; stale item/epoch/socket or non-PLAYING ENDED is ignored. Repeat one increments epoch and reloads at zero. Repeat all recycles completed items in stored order; manual skipped items are excluded. Auto-next disabled leaves upcoming waiting. Previous semantics are documented in README.
+
+Commands use UUID idempotency, monotonically increasing sequence, playback epoch and item binding. Admin commands are persisted before dispatch to the sole Player socket. Player deduplicates IDs/sequences. Reconnect rotates epoch, invalidates pending commands, cues current position paused and does not replay historical commands. Player visibility loss pauses playback; lease loss disconnects the socket. Pairing a new device explicitly revokes older devices.
+
+SQLite WAL local storage; migration 001 is transactional/idempotent. User-owned video refs, labels and queue order do not duplicate API metadata. Metadata has a one-hour TTL; expired metadata is deleted and never shown as fresh. Playback dispatch fails closed when live metadata has expired; a user command revalidates it. Backups omit API metadata and bearer/device/guest sessions. Search memory cache: 60 seconds, bounded 100 entries, in-flight dedup. Search quota budget is persisted by Pacific provider date. No arbitrary URL fetch: parse allowlisted YouTube URLs to IDs, call fixed official API hosts only.
+
+Server auth: scrypt N=32768,r=8,p=3,64-byte key, random salt; hashed random session/device tokens, 12-hour sessions, HttpOnly/SameSite strict cookies, Secure on HTTPS. Password change revokes sessions. Initial setup is loopback-only with expiring setup cookie. Same-origin Host/Origin plus session CSRF token protect writes. Socket handshake checks origin, host and session CSRF/device identity. Payload sizes and rate limits are bounded. Logs exclude request bodies, raw URLs with queries, credentials and cookies. Request IDs accompany errors.
+
+Data retention: sessions expire at 12h; guest grants at 4h and restart; requests and command logs expire at 7 days; metadata one hour; backup copies at most 7 days when backup job runs. App history/favorites persist until deleted. Windows setup restricts data/backups/log ACL to current user and SYSTEM. Named-pipe shutdown uses a random local token in ignored runtime.json and verifies PID/entry ownership in scripts.
+
+Limitations and unverified deployment surfaces are listed explicitly in KNOWN_LIMITATIONS.md.

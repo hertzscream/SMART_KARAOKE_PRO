@@ -1,0 +1,59 @@
+{
+  "name": "smart-karaoke-pro",
+  "version": "0.1.0",
+  "private": true,
+  "overrides": {
+    "@fastify/static": {
+      "glob": "15.0.20"
+    }
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24.18.0 <25"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "fastify": "5.12.10",
+    "@fastify/cookie": "11.1.6",
+    "@fastify/static": "11.0.0",
+    "@fastify/rate-limit": "11.3.1",
+    "socket.io": "4.8.4",
+    "socket.io-client": "4.8.4",
+    "zod": "4.6.7",
+    "lucide-react": "1.97.0",
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "tsx": "4.23.18",
+    "vite": "8.4.6",
+    "@vitejs/plugin-react": "6.4.0",
+    "vitest": "5.1.2",
+    "@playwright/test": "1.66.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/node": "24.19.5",
+    "eslint": "10.17.0",
+    "typescript-eslint": "8.79.0",
+    "tailwindcss": "4.3.5",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/qrcode": "1.5.6",
+    "prettier": "3.10.3"
+  },
+  "scripts": {
+    "dev": "tsx watch apps/server/src/index.ts",
+    "dev:web": "vite --host 127.0.0.1",
+    "build": "tsc -p tsconfig.server.json && vite build",
+    "start": "node --env-file-if-exists=.env dist/server/apps/server/src/index.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "db:backup": "tsx scripts/backup.ts",
+    "db:restore": "tsx scripts/restore.ts",
+    "format": "prettier --write apps packages tests scripts/*.ts scripts/*.mjs *.ts *.js *.json .github/workflows/*.yml",
+    "secrets": "node scripts/secret-scan.mjs"
+  }
+}

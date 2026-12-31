@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+.env*
+!.env.example
+data/
+backups/
+logs/
+test-results/
+playwright-report/
+*.sqlite*
+*.db*
+*.pem
+*.key
+local/
+.DS_Store
