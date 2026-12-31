@@ -33,7 +33,7 @@ Initial failures were real and corrected, not counted as passing attempts: sandb
 - Live IFrame startup/autoplay blocked, advertisements, live region/private/deleted restrictions and Made for Kids behavior on actual devices.
 - HDMI TV/projector and actual vivo X200 Pro / Samsung Tab S9, physical touch/keyboard/screen reader assessment, wake lock/fullscreen permissions on those browsers.
 - Trusted HTTPS/certificate chain, private LAN firewall/proxy/WebSocket review and physical LAN p95 target.
-- Scheduled task installation, reboot/crash supervision, reviewed release update between distinct clean checkouts, and remote private GitHub/CI execution.
+- Scheduled task installation, reboot/crash supervision, reviewed release update between distinct clean checkouts, and GitHub CI execution. Source push to the owner's existing GitHub repository was performed later and its main commit verified; this does not constitute hosted runtime validation.
 - Restore over an actual production database. Only isolated test data was replaced.
 
 No go-live until these checks and any critical defects are resolved with the owner. See KNOWN_LIMITATIONS.md for remaining product scope.

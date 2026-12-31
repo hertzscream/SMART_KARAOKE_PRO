@@ -9,7 +9,7 @@
 | 4 Resilience and operations | Epoch/lease/revision/idempotency/security tests; backup/restore integrity; Windows scripts and actual isolated lifecycle; npm ci/check and browser tests performed |
 | 5 Acceptance and handoff | Local mock acceptance complete subject to TEST_REPORT; owner-assisted real YouTube/TV/phone/HTTPS acceptance remains blocked on external setup. No production-ready claim |
 
-Default runtime remains localhost and mock, with no default admin account, no public exposure, no registered service/task and no remote push. Known feature scope and deployment gaps: KNOWN_LIMITATIONS.md.
+Default runtime remains localhost and mock, with no default admin account, no public exposure and no registered service/task. Source has been pushed to the owner's hertzscream/SMART_KARAOKE_PRO repository on main; hosted runtime remains unconfigured. Known feature scope and deployment gaps: KNOWN_LIMITATIONS.md.
 
 Code-free Player update: local Player opens/connects automatically; other devices use an existing admin session. No pairing-code UI or Connect click. Active-device replacement requires explicit Use this screen. Validation: 54 backend tests plus browser auto-connect/reload/takeover flow.
 

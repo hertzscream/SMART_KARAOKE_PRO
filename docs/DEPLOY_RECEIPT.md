@@ -13,6 +13,6 @@ Configured local URLs (not LAN/public):
 
 Initial start 2026-12-31T07:04:23Z verified health, HTML and first-run setup. After the code-free connection update, the app was gracefully restarted as owned PID 31796 and health again returned `ok:true`. The updated instance was left running for owner review; use status.ps1 for current state. Existing account/queue data was retained.
 
-Tested on this machine: local HTTP, actual Edge headless contexts, SQLite persistence and isolated Windows lifecycle. Not tested: owner hardware, YouTube real playback/key, trusted HTTPS LAN, autostart reboot, remote GitHub. No firewall/router/proxy/service/task changes or public port exposure were performed.
+Tested on this machine: local HTTP, actual Edge headless contexts, SQLite persistence and isolated Windows lifecycle. Source uploaded and verified on [GitHub main](https://github.com/hertzscream/SMART_KARAOKE_PRO/tree/main); no hosted runtime deployment performed. Not tested: owner hardware, YouTube real playback/key, trusted HTTPS LAN, autostart reboot or GitHub Actions execution. No firewall/router/proxy/service/task changes or public port exposure were performed.
 
 Stop/status/backup commands and reviewable restore/update scripts are documented in README_TH.md and DEPLOY_WINDOWS_TH.md. Restore requires explicit overwrite flag. No production data was overwritten.

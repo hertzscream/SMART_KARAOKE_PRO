@@ -9,7 +9,7 @@
 - Metadata revalidation at user playback commands currently validates the visible queue; long queues may make additional videos.list calls if cache has expired. Auto-next fails closed when metadata is expired and requires manual Play to revalidate.
 - No automatic retries of failed or timed-out playback commands. Check actual Player state and explicitly retry; autoplay requires browser gestures.
 - Backup retention cleanup runs on backup execution, not a system schedule. Structured application logs rotate at 5 MiB (five archived files); launcher stdout/stderr retain 14 pairs. No startup task is enabled.
-- Update only supports schema 1, local reviewed checkout and clean Git state. Cross-schema rollback, release publishing, GitHub remote and autostart remain owner-reviewed operations. Optional logon task waits for the server exit and requests Scheduler retry on failure; registration is not run during development.
+- Update only supports schema 1, local reviewed checkout and clean Git state. Source is uploaded to the owner's GitHub repository; hosting and remote CI are not validated. Cross-schema rollback, release publishing and autostart remain owner-reviewed operations. Optional logon task waits for the server exit and requests Scheduler retry on failure; registration is not run during development.
 - Windows CIM access was restricted in the initial sandbox. Complete firewall/profile/service/OS-edition inventory and any deployment changes require owner review.
 - SQLite is local disk only. No HA, distributed workers or public internet multi-tenant support.
 - Node 24.18 built-in node:sqlite is documented Stability 1.2 (release candidate). Its actual SQL/backup behavior is tested here; requalify runtime/API compatibility before production upgrades.

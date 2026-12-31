@@ -63,4 +63,4 @@ pwsh -NoProfile -File .\scripts\windows\restore.ps1 -BackupFile 'E:\path\reviewe
 
 `npm run dev` และ `npm run dev:web` สำหรับแก้ frontend ใช้ Vite proxy; หากทดสอบ auth ผ่านพอร์ต Vite ต้องตั้ง `PUBLIC_BASE_URL=http://127.0.0.1:5173` และให้ Host/Origin proxy ตรงกัน แนะนำ `npm run build` + production server สำหรับ acceptance tests ที่ตรวจ origin เข้มงวด
 
-Git ใช้เก็บโค้ดเท่านั้น ยังไม่มี remote/GitHub repository หรือ push ดู [GitHub workflow](docs/GITHUB_WORKFLOW.md)
+อัปโหลดโค้ดแล้วที่ [hertzscream/SMART_KARAOKE_PRO](https://github.com/hertzscream/SMART_KARAOKE_PRO) บน branch `main` โดยไม่รวม .env/ฐานข้อมูล/ไฟล์ลับ Runtime ยังอยู่ localhost; การขึ้นโฮสต์ต้องกำหนด Server และ HTTPS เพิ่ม ดู [GitHub workflow](docs/GITHUB_WORKFLOW.md)
