@@ -9,7 +9,7 @@ import path from 'node:path';
 import { z } from 'zod';
 import { Store } from './db.js';
 import { Engine } from './engine.js';
-import { Auth, AppError, token, hash, verifyPassword, passwordHash } from './auth.js';
+import { Auth, AppError, token, hash, verifyPassword, passwordHash, PUBLIC_CONTROLLER_ID } from './auth.js';
 import { YouTube } from './youtube.js';
 import { configuration, type Config } from './config.js';
 import { rotatingLog } from './logging.js';
@@ -222,7 +222,16 @@ export async function createApp(config: Config = configuration(), logging = true
   app.get('/healthz', async () => ({ ok: true }));
   app.get(route('/auth/me'), async (req, reply) => {
     const s = auth.session(req.cookies.skp_session);
-    const configured = !!store.get('SELECT id FROM users LIMIT 1');
+    if (config.ACCESS_MODE === 'public')
+      return {
+        user: { username: 'Public room', role: 'admin', public: true },
+        csrf: s?.csrf ?? auth.createSession(reply, PUBLIC_CONTROLLER_ID),
+        setupRequired: false,
+        setupAllowed: false,
+        provider: config.YOUTUBE_PROVIDER,
+        accessMode: 'public',
+      };
+    const configured = !!store.get('SELECT id FROM users WHERE id<>? LIMIT 1', PUBLIC_CONTROLLER_ID);
     if (!configured && directLocal(req)) {
       const t = token();
       if (setupTokens.size > 100) setupTokens.clear();
@@ -247,6 +256,7 @@ export async function createApp(config: Config = configuration(), logging = true
     route('/auth/setup'),
     { config: { rateLimit: { max: 5, timeWindow: '10 minutes' } } },
     async (req, reply) => {
+      if (config.ACCESS_MODE === 'public') throw new AppError('PUBLIC_ROOM_NO_LOGIN_REQUIRED', 409);
       const raw = req.cookies.skp_setup;
       if (!directLocal(req) || !raw || (setupTokens.get(hash(raw)) ?? 0) < Date.now())
         throw new AppError('LOCAL_SETUP_REQUIRED', 403);
@@ -261,6 +271,7 @@ export async function createApp(config: Config = configuration(), logging = true
     route('/auth/login'),
     { config: { rateLimit: { max: 8, timeWindow: '10 minutes' } } },
     async (req, reply) => {
+      if (config.ACCESS_MODE === 'public') throw new AppError('PUBLIC_ROOM_NO_LOGIN_REQUIRED', 409);
       const data = credentials.parse(req.body);
       const user = store.get('SELECT * FROM users WHERE username=?', data.username);
       const fallback = 'scrypt:00000000000000000000000000000000:' + '00'.repeat(64);
@@ -278,6 +289,7 @@ export async function createApp(config: Config = configuration(), logging = true
     return { ok: true };
   });
   app.post(route('/auth/change-password'), async (req, reply) => {
+    if (config.ACCESS_MODE === 'public') throw new AppError('PUBLIC_ROOM_NO_PASSWORD', 409);
     const s = auth.require(req, 'admin');
     const input = z
       .object({ current: z.string().max(128), password: credentials.shape.password })

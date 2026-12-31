@@ -142,3 +142,29 @@ test('unauthorized and cross-origin Socket.IO handshakes fail', async ({ page })
   });
   expect(response.status()).toBe(403);
 });
+test('public room opens immediately with no username/password and its Player connects', async ({
+  browser,
+  page,
+}) => {
+  const origin = 'http://127.0.0.1:3111';
+  await page.goto(`${origin}/admin`);
+  await expect(page.getByRole('heading', { name: 'คืนนี้ อยากร้องเพลงอะไร?' })).toBeVisible();
+  await expect(page.locator('input[type=password]')).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'ชื่อผู้ใช้ / Username' })).toHaveCount(0);
+  await expect(page.locator('.provider-badge')).toContainText('PUBLIC');
+  const context = await browser.newContext();
+  const player = await context.newPage();
+  try {
+    await player.goto(`${origin}/player/main`);
+    await expect(player.getByText('CONNECTED', { exact: true })).toBeVisible();
+    await page.getByRole('textbox', { name: 'ค้นหาเพลงหรือลิงก์ YouTube' }).fill('test');
+    await page.getByRole('button', { name: 'ค้นหา', exact: true }).click();
+    await page.locator('.song-card').first().getByRole('button', { name: 'เพิ่มลงคิว', exact: true }).click();
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
+    await expect(page.locator('.now-playing .state-tag')).toHaveText('PLAYING');
+    await page.goto(`${origin}/admin/settings`);
+    await expect(page.locator('input[type=password]')).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});

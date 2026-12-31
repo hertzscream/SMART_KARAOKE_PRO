@@ -983,10 +983,12 @@ function SettingsPanel({
   s,
   act,
   refresh,
+  publicAccess = false,
 }: {
   s: Snapshot;
   act: (f: () => Promise<any>) => void;
   refresh: () => void;
+  publicAccess?: boolean;
 }) {
   const t = useT();
   const [pin, setPin] = useState(s.settings.guestPin);
@@ -1103,42 +1105,50 @@ function SettingsPanel({
           )}
         </p>
       </div>
-      <div className="panel">
-        <h2>{t('เปลี่ยนรหัสผ่าน', 'Change password')}</h2>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const form = e.currentTarget;
-            const f = new FormData(form);
-            act(async () => {
-              const r = await api('/auth/change-password', 'POST', {
-                current: f.get('current'),
-                password: f.get('password'),
+      {!publicAccess && (
+        <div className="panel">
+          <h2>{t('เปลี่ยนรหัสผ่าน', 'Change password')}</h2>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              const f = new FormData(form);
+              act(async () => {
+                const r = await api('/auth/change-password', 'POST', {
+                  current: f.get('current'),
+                  password: f.get('password'),
+                });
+                setCsrf(r.csrf);
+                form.reset();
+                refresh();
               });
-              setCsrf(r.csrf);
-              form.reset();
-              refresh();
-            });
-          }}
-        >
-          <label>
-            {t('รหัสผ่านเดิม', 'Current password')}
-            <input type="password" name="current" autoComplete="current-password" required maxLength={128} />
-          </label>
-          <label>
-            {t('รหัสผ่านใหม่ (อย่างน้อย 12 ตัว)', 'New password (12+ characters)')}
-            <input
-              type="password"
-              name="password"
-              autoComplete="new-password"
-              required
-              minLength={12}
-              maxLength={128}
-            />
-          </label>
-          <button className="secondary">{t('บันทึกรหัสผ่านใหม่', 'Change password')}</button>
-        </form>
-      </div>
+            }}
+          >
+            <label>
+              {t('รหัสผ่านเดิม', 'Current password')}
+              <input
+                type="password"
+                name="current"
+                autoComplete="current-password"
+                required
+                maxLength={128}
+              />
+            </label>
+            <label>
+              {t('รหัสผ่านใหม่ (อย่างน้อย 12 ตัว)', 'New password (12+ characters)')}
+              <input
+                type="password"
+                name="password"
+                autoComplete="new-password"
+                required
+                minLength={12}
+                maxLength={128}
+              />
+            </label>
+            <button className="secondary">{t('บันทึกรหัสผ่านใหม่', 'Change password')}</button>
+          </form>
+        </div>
+      )}
       {qr && s.settings.guestEnabled && (
         <div className="panel">
           <h2>{t('QR ขอเพลง', 'Guest request QR')}</h2>
@@ -1169,7 +1179,7 @@ function SettingsPanel({
     </section>
   );
 }
-function Admin({ user, reload }: { user: { username: string }; reload: () => void }) {
+function Admin({ user, reload }: { user: { username: string; public?: boolean }; reload: () => void }) {
   const [s, setSnapshot] = useState<Snapshot | null>(null);
   const [connected, setConnected] = useState(false);
   const [toast, setToast] = useState('');
@@ -1274,19 +1284,21 @@ function Admin({ user, reload }: { user: { username: string }; reload: () => voi
               <div className="avatar">{user.username.slice(0, 1).toUpperCase()}</div>
               <div>
                 <strong>{user.username}</strong>
-                <span>Administrator</span>
+                <span>{user.public ? t('ห้องสาธารณะ', 'Public room') : 'Administrator'}</span>
               </div>
-              <IconButton
-                label="Sign out"
-                onClick={() =>
-                  void act(async () => {
-                    await api('/auth/logout', 'POST', {});
-                    reload();
-                  })
-                }
-              >
-                <LogOut size={17} />
-              </IconButton>
+              {!user.public && (
+                <IconButton
+                  label="Sign out"
+                  onClick={() =>
+                    void act(async () => {
+                      await api('/auth/logout', 'POST', {});
+                      reload();
+                    })
+                  }
+                >
+                  <LogOut size={17} />
+                </IconButton>
+              )}
             </div>
           </div>
         </aside>
@@ -1297,7 +1309,10 @@ function Admin({ user, reload }: { user: { username: string }; reload: () => voi
               <strong>{nav.find((x) => x[0] === page)?.[2] ?? 'Discover'}</strong>
             </div>
             <div className="header-actions">
-              <span className="provider-badge">{s?.provider === 'mock' ? 'DEMO MODE' : 'YouTube API'}</span>
+              <span className="provider-badge">
+                {user.public ? 'PUBLIC · ' : ''}
+                {s?.provider === 'mock' ? 'DEMO MODE' : 'YouTube API'}
+              </span>
               <a className="primary" href="/player/main" target="_blank" rel="noreferrer">
                 <Monitor size={17} />
                 <span>{t('เปิด Player', 'Open Player')}</span>
@@ -1366,7 +1381,9 @@ function Admin({ user, reload }: { user: { username: string }; reload: () => voi
               {['playlists', 'favorites', 'history', 'requests'].includes(page) && (
                 <Library page={page} onAdd={add} refreshKey={refreshKey} act={act} />
               )}
-              {page === 'settings' && s && <SettingsPanel s={s} act={act} refresh={reload} />}
+              {page === 'settings' && s && (
+                <SettingsPanel s={s} act={act} refresh={reload} publicAccess={user.public} />
+              )}
               <Footer />
             </div>
             <aside className="right-rail">

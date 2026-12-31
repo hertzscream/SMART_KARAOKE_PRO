@@ -1,11 +1,21 @@
 import { randomUUID } from 'node:crypto';
 import type { Config } from './config.js';
 import type { Store } from './db.js';
-import { passwordHash } from './auth.js';
+import { passwordHash, PUBLIC_CONTROLLER_ID } from './auth.js';
 
 // Enter hosting credentials in the provider's private Variables UI, never in source or logs.
 export async function bootstrapAdmin(store: Store, config: Config) {
-  if (store.get('SELECT id FROM users LIMIT 1')) return;
+  if (config.ACCESS_MODE === 'public') {
+    store.run(
+      'INSERT OR IGNORE INTO users VALUES(?,?,?,?)',
+      PUBLIC_CONTROLLER_ID,
+      'public-controller',
+      'disabled',
+      'admin',
+    );
+    return;
+  }
+  if (store.get('SELECT id FROM users WHERE id<>? LIMIT 1', PUBLIC_CONTROLLER_ID)) return;
   const username = config.INITIAL_ADMIN_USERNAME;
   const password = config.INITIAL_ADMIN_PASSWORD;
   if (!username && !password) {
@@ -27,7 +37,7 @@ export async function bootstrapAdmin(store: Store, config: Config) {
     );
   const encoded = await passwordHash(password);
   store.tx(() => {
-    if (!store.get('SELECT id FROM users LIMIT 1'))
+    if (!store.get('SELECT id FROM users WHERE id<>? LIMIT 1', PUBLIC_CONTROLLER_ID))
       store.run('INSERT INTO users VALUES(?,?,?,?)', randomUUID(), username, encoded, 'admin');
   });
 }

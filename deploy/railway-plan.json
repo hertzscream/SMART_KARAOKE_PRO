@@ -7,12 +7,12 @@
   "volume": { "mountPath": "/var/data", "required": true, "freePlanCapacityGB": 0.5 },
   "healthcheckPath": "/healthz",
   "variables": {
-    "NODE_ENV": "production", "HOST": "0.0.0.0", "TRUST_PROXY": "true", "YOUTUBE_PROVIDER": "mock",
+    "NODE_ENV": "production", "HOST": "0.0.0.0", "TRUST_PROXY": "true", "YOUTUBE_PROVIDER": "mock", "ACCESS_MODE": "public",
     "DATA_DIR": "/var/data/db", "BACKUP_DIR": "/var/data/backups", "LOG_DIR": "/var/data/logs", "RUNTIME_DIR": "/tmp/smart-karaoke",
     "RAILWAY_DEPLOYMENT_OVERLAP_SECONDS": "0", "RAILWAY_DEPLOYMENT_DRAINING_SECONDS": "30", "RAILWAY_HEALTHCHECK_TIMEOUT_SEC": "120"
   },
-  "ownerEnteredPrivateVariables": ["INITIAL_ADMIN_USERNAME", "INITIAL_ADMIN_PASSWORD"],
+  "ownerEnteredPrivateVariables": [],
   "optionalPrivateVariables": ["YOUTUBE_API_KEY"],
   "publicUrl": "Generate a Railway HTTPS domain, then allow RAILWAY_PUBLIC_DOMAIN detection or set PUBLIC_BASE_URL to the verified real URL.",
-  "deploymentGate": "Connect the owner's Railway account, verify actual plan/limits, select workspace, and review charges before any paid change. Never publish with an ephemeral database or multiple replicas."
+  "deploymentGate": "Owner explicitly requested public mode with no username/password. All visitors can control the room. Verify actual plan/limits, volume, workspace and charges before paid changes. Never deploy with an ephemeral database or multiple replicas."
 }

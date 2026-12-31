@@ -10,6 +10,7 @@ const scrypt = (password: string, salt: string) =>
   );
 export const token = () => randomBytes(32).toString('base64url');
 export const hash = (s: string) => createHash('sha256').update(s).digest('hex');
+export const PUBLIC_CONTROLLER_ID = 'public-room-controller';
 export class AppError extends Error {
   constructor(
     public code: string,
@@ -25,6 +26,10 @@ export async function passwordHash(password: string) {
   return `scrypt:${salt}:${key.toString('hex')}`;
 }
 export async function verifyPassword(password: string, stored: string) {
+  if (!/^scrypt:[a-f0-9]{32}:[a-f0-9]{128}$/.test(stored)) {
+    await scrypt(password, '00000000000000000000000000000000');
+    return false;
+  }
   const [, salt, expected] = stored.split(':');
   const key = await scrypt(password, salt);
   return expected.length === key.length * 2 && timingSafeEqual(key, Buffer.from(expected, 'hex'));
@@ -36,13 +41,14 @@ export class Auth {
   ) {}
   session(raw: string | undefined) {
     if (!raw) return null;
-    return (
+    const session =
       this.store.get(
         'SELECT sessions.*, users.username, users.role FROM sessions JOIN users ON users.id=sessions.user_id WHERE token_hash=? AND expiry>?',
         hash(raw),
         Date.now(),
-      ) ?? null
-    );
+      ) ?? null;
+    if (session?.user_id === PUBLIC_CONTROLLER_ID && this.config.ACCESS_MODE !== 'public') return null;
+    return session;
   }
   require(req: FastifyRequest, role?: string) {
     const s = this.session(req.cookies.skp_session);
@@ -75,7 +81,8 @@ export class Auth {
     const encoded = await passwordHash(password);
     let id = '';
     this.store.tx(() => {
-      if (this.store.get('SELECT id FROM users LIMIT 1')) throw new AppError('ALREADY_CONFIGURED', 409);
+      if (this.store.get('SELECT id FROM users WHERE id<>? LIMIT 1', PUBLIC_CONTROLLER_ID))
+        throw new AppError('ALREADY_CONFIGURED', 409);
       id = randomUUID();
       this.store.run('INSERT INTO users VALUES(?,?,?,?)', id, username, encoded, 'admin');
     });

@@ -11,6 +11,7 @@ export function configuration(env = process.env) {
       BACKUP_DIR: z.string().default('./backups'),
       LOG_DIR: z.string().default('./logs'),
       RUNTIME_DIR: z.string().optional(),
+      ACCESS_MODE: z.enum(['private', 'public']).default('private'),
       INITIAL_ADMIN_USERNAME: z.string().default(''),
       INITIAL_ADMIN_PASSWORD: z.string().default(''),
       YOUTUBE_PROVIDER: z.enum(['mock', 'youtube']).default('mock'),
