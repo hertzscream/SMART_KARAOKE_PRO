@@ -11,6 +11,7 @@ Prefix `/api/v1`. JSON. Mutation headers: exact `Origin=PUBLIC_BASE_URL origin`;
 | POST /rooms/main/pair/start | Admin; `{takeover:false}`; 8-digit code, 120s, takeover requires explicit true |
 | POST /rooms/main/pair/confirm | Code only; rate limited; single-use device cookie, older devices revoked |
 | GET /rooms/main/player; POST /rooms/main/player/revoke | Paired device snapshot; revoke is admin-only |
+| POST /rooms/main/player/connect | Code-free device grant for direct loopback with local origin, or authenticated admin + CSRF elsewhere. `{takeover:false}`; active Player requires explicit takeover=true. Guest has no control/admin rights |
 | GET /youtube/search | Admin or enabled guest; q max150, mode karaoke/general/instrumental, pageToken, refresh; actualQuery, items, nextPageToken, demo |
 | POST /youtube/resolve | `{url}` max500, strict host/id parsing, no fetch of user URLs |
 | GET /youtube/status | Admin; provider, configured, searchBudget, never key |

@@ -5,7 +5,7 @@ Date: 2026-12-31. Actual workspace: `E:\WORK AI\SMART KARAOKE PRO`. Windows kern
 | Check | Observed result |
 |---|---|
 | `pwsh -NoProfile -File scripts/windows/setup.ps1` | PASS: npm ci, lint/typecheck/test/build, app-only ACL setup; no default password |
-| `npm run check` | PASS: ESLint, strict TypeScript, 51 tests / 5 files, production Vite/server build |
+| `npm run check` | PASS: ESLint, strict TypeScript, 54 tests / 5 files, production Vite/server build |
 | `npm run test:e2e` | PASS in local Edge headless: two browser tests, independent authenticated Admin/paired Player/guest contexts |
 | `npm run secrets` | PASS: candidate source paths/content and browser build checked without printing secret values; staged diff review also required |
 | npm audit during fresh install/ci | PASS: 0 vulnerabilities after pinning compatible TypeScript and patched glob override |
@@ -17,11 +17,13 @@ Date: 2026-12-31. Actual workspace: `E:\WORK AI\SMART KARAOKE PRO`. Windows kern
 
 Backend tests cover 100 queue items, revision collision, duplicate warnings, clear/current invariants, repeat one/all, auto-next, clamped seek/volume, exact device/epoch/item validation, duplicate/stale ENDED, STOP/RESTART races, buffering, command idempotency/ACK/APPLIED/TIMEOUT, offline lease, restart, errors 2/5/100/101/150/153, auth/CSRF/Origin/Host/room access, guest moderation, session revocation, mock API budget/cache dedup, explicit playlist import ordering and invalid URL rejection. Real WebSocket tests reject forged roles/origins and second active devices; admin cannot forge Player events.
 
-Browser flow covers first-run account setup, separate Player pairing, actual mocked command acknowledgements, next on ended, reorder, favorites/history/playlist creation, guest request approval, reconnect pause and Player offline. No IFrame exists on Admin. Screenshots are under `docs/screenshots`; only generated test usernames/metadata are visible, not credentials/pair codes.
+Browser flow covers first-run account setup, automatic separate Player connection, actual mocked command acknowledgements, next on ended, reorder, favorites/history/playlist creation, guest request approval, reconnect pause, explicit code-free screen replacement and Player offline. No IFrame exists on Admin. Screenshots are under `docs/screenshots`; only generated test usernames/metadata are visible, not credentials/pair codes.
+
+Code-free connection update: added tests for automatic local player-only grants/reuse, remote admin/CSRF enforcement, forwarded-origin boundaries and explicit takeover without a code. Browser flow now opens a fresh Player context and connects automatically without entering a code or clicking Connect, including reload and replacement-screen validation.
 
 Measured UI round trip (click to expected actual state and APPLIED) is recorded in `docs/browser-metrics.json`: 10 local headless samples. This is a localhost mock metric, **not** physical LAN latency or YouTube startup. Use the JSON values from the final browser run; do not extrapolate to TV, Wi-Fi, ads or live video.
 
-Final run 2026-12-31T07:03:16Z: p95 **127.6 ms**, 10 samples (44.3–127.6 ms). Local mock target under 500 ms was met; physical LAN target remains NOT RUN.
+Code-free update run 2026-12-31T07:22:19Z: p95 **92.7 ms**, 10 samples (45.4–92.7 ms). Local mock target under 500 ms was met; physical LAN target remains NOT RUN.
 
 Initial failures were real and corrected, not counted as passing attempts: sandbox could not launch Edge (rerun with approved access); dependency conflict and advisory; backup digest changed on WAL close; event budget dropped a rapid-burst ACK; controlled guest checkbox needed a pending state. Subsequent checks passed.
 

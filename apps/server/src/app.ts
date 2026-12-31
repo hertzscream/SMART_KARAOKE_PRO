@@ -330,6 +330,38 @@ export async function createApp(config: Config = configuration(), logging = true
     if (!d) throw new AppError('PAIR_REQUIRED', 401);
     return { snapshot: engine.snapshot() };
   });
+  app.post(
+    route('/rooms/:id/player/connect'),
+    { config: { rateLimit: { max: 12, timeWindow: '1 minute' } } },
+    async (req, reply) => {
+      room(req);
+      const directLocal =
+        local(req.raw.socket.remoteAddress ?? '') &&
+        ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(config.origin).hostname) &&
+        !req.headers['x-forwarded-for'];
+      if (!directLocal) auth.require(req, 'admin');
+      const { takeover } = z.object({ takeover: z.boolean().default(false) }).parse(req.body ?? {});
+      if (engine.online() && !takeover) throw new AppError('PLAYER_ALREADY_ACTIVE', 409);
+      const existing =
+        req.cookies.skp_device &&
+        store.get('SELECT id FROM devices WHERE token_hash=? AND revoked=0', hash(req.cookies.skp_device));
+      if (existing && !takeover) return { snapshot: engine.snapshot() };
+      if (takeover) engine.disconnect();
+      const raw = token();
+      store.tx(() => {
+        store.run('UPDATE devices SET revoked=1');
+        store.run('INSERT INTO devices VALUES(?,?,?,0)', randomUUID(), hash(raw), 'main');
+      });
+      reply.setCookie('skp_device', raw, {
+        httpOnly: true,
+        sameSite: 'strict',
+        secure: config.secureCookie,
+        path: '/',
+        maxAge: 30 * 86400,
+      });
+      return { snapshot: engine.snapshot() };
+    },
+  );
   app.post(route('/rooms/:id/player/revoke'), async (req) => {
     auth.require(req, 'admin');
     room(req);

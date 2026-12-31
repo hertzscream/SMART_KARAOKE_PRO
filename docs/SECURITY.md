@@ -7,3 +7,5 @@ Setup restricts app data/backups/log ACL. Local runtime shutdown token must rema
 Before LAN go-live: trusted TLS proxy and certificate on every actual device; reviewed Host/Origin/WebSocket forwarding; Private-profile/subnet firewall review; restricted YouTube key/quotas; physical TV/mobile interaction tests; backup restore drill in isolated storage; owner-approved guest settings/PIN. None of those is inferred from mock test success.
 
 Threat boundary: a user with filesystem access to this Windows account can modify code/database and reset credentials; protect OS account/storage. Guest grants are memory-only and lost on restart. There is one room and one shared library, not tenant isolation. Do not expose publicly as a hosted multi-tenant service.
+
+Code-free connection is allowed for direct loopback requests only when PUBLIC_BASE_URL is also loopback and no X-Forwarded-For is present; elsewhere it requires an admin session and CSRF. The result is a player-only HttpOnly device cookie, not an admin session. Origin/Host checks, active lease, device revocation and explicit takeover remain enforced. Player connection does not start media automatically.

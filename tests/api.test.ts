@@ -141,6 +141,69 @@ describe('HTTP security and persisted library', () => {
       ).statusCode,
     ).toBe(401);
   });
+  it('connects a local Player without codes or admin credentials and reuses the device grant', async () => {
+    const localHeaders = { host: '127.0.0.1:3000', origin: 'http://127.0.0.1:3000' };
+    const connected = await req('POST', '/rooms/main/player/connect', {}, localHeaders);
+    expect(connected.statusCode).toBe(200);
+    const device = connected.cookies.find((c) => c.name === 'skp_device')!;
+    expect(device.httpOnly).toBe(true);
+    const reused = await req(
+      'POST',
+      '/rooms/main/player/connect',
+      {},
+      { ...localHeaders, cookie: `skp_device=${device.value}` },
+    );
+    expect(reused.statusCode).toBe(200);
+    expect(ctx.store.all('SELECT id FROM devices WHERE revoked=0')).toHaveLength(1);
+    expect(
+      (await req('GET', '/settings', undefined, { ...localHeaders, cookie: `skp_device=${device.value}` }))
+        .statusCode,
+    ).toBe(401);
+  });
+  it('requires authenticated admin and CSRF for remote or forwarded code-free connection', async () => {
+    const h = { host: '127.0.0.1:3000', origin: 'http://127.0.0.1:3000' };
+    expect(
+      (
+        await ctx.app.inject({
+          method: 'POST',
+          url: '/api/v1/rooms/main/player/connect',
+          headers: h,
+          payload: {},
+          remoteAddress: '192.168.1.50',
+        })
+      ).statusCode,
+    ).toBe(401);
+    expect(
+      (await req('POST', '/rooms/main/player/connect', {}, { ...h, 'x-forwarded-for': '192.168.1.50' }))
+        .statusCode,
+    ).toBe(401);
+    expect(
+      (
+        await ctx.app.inject({
+          method: 'POST',
+          url: '/api/v1/rooms/main/player/connect',
+          headers: headers(),
+          payload: {},
+          remoteAddress: '192.168.1.50',
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (await req('POST', '/rooms/main/player/connect', {}, { ...h, origin: 'https://evil.test' })).statusCode,
+    ).toBe(403);
+  });
+  it('does not silently replace an active Player; explicit code-free takeover revokes the old grant', async () => {
+    await req('POST', '/rooms/main/player/connect', {});
+    const old = ctx.store.get('SELECT id FROM devices WHERE revoked=0')!.id;
+    ctx.engine.connect(
+      { id: 'test-active', connected: true, emit: () => {}, disconnect: () => {} } as any,
+      old,
+    );
+    expect((await req('POST', '/rooms/main/player/connect', {})).statusCode).toBe(409);
+    expect((await req('POST', '/rooms/main/player/connect', { takeover: true })).statusCode).toBe(200);
+    expect(ctx.store.get('SELECT revoked FROM devices WHERE id=?', old)!.revoked).toBe(1);
+    expect(ctx.engine.online()).toBe(false);
+  });
   it('guest is disabled by default and cannot use admin APIs', async () => {
     expect((await req('POST', '/rooms/main/guest', { pin: '' })).statusCode).toBe(403);
     await req('PATCH', '/settings', { guestEnabled: true, guestPin: '1234' });

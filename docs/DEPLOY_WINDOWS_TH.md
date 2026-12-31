@@ -19,7 +19,7 @@ Crash อาจทิ้ง lock: status ก่อน เมื่อ PID ใน
 3. ใช้ reverse proxy ที่ได้รับอนุมัติ terminate TLS และ proxy HTTP+WebSocket ไป `127.0.0.1:3000` ส่ง Host เดิมให้ตรง PUBLIC_BASE_URL และดูแล X-Forwarded-* จาก loopback เท่านั้น
 4. ตั้ง `NODE_ENV=production`, `HOST=127.0.0.1`, `PUBLIC_BASE_URL=https://<ชื่อภายในจริง>`, `TRUST_PROXY=true` และ absolute DATA_DIR/BACKUP_DIR เฉพาะ local disk ตรวจ production cookie Secure, same-origin WS และ CSP ใน browser
 5. ถ้าต้องเปิด firewall ให้เสนอเฉพาะ Private profile/subnet ที่ระบุ และเฉพาะ port ของ proxy ไม่ใช่ public port forwarding ยังไม่มีสคริปต์ที่เปิด firewall อัตโนมัติ
-6. ทดสอบ Server → TV browser click → Admin มือถือจริง → pair → คิว/ack → network interruption → restart พร้อมหยุด go-live หาก pairing/security/queue ผิด
+6. ทดสอบ Server → TV browser → Admin มือถือจริง → เชื่อมต่อ Player อัตโนมัติ → คิว/ack → network interruption → restart พร้อมหยุด go-live หากการเชื่อมต่อ/security/queue ผิด อุปกรณ์นอกเครื่อง Server ต้องเข้าสู่ระบบผู้ดูแลก่อนเปิด Player
 7. เมื่อ URL HTTPS จริงพร้อม QR หน้า Settings จึงแสดงลิงก์จาก PUBLIC_BASE_URL (ไม่ใส่ PIN ใน QR) localhost จะไม่สร้าง QR ที่หลอกว่าใช้ข้ามเครื่องได้
 
 ## Backup / restore / update

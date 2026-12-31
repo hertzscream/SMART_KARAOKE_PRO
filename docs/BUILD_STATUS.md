@@ -11,4 +11,6 @@
 
 Default runtime remains localhost and mock, with no default admin account, no public exposure, no registered service/task and no remote push. Known feature scope and deployment gaps: KNOWN_LIMITATIONS.md.
 
+Code-free Player update: local Player opens/connects automatically; other devices use an existing admin session. No pairing-code UI or Connect click. Active-device replacement requires explicit Use this screen. Validation: 54 backend tests plus browser auto-connect/reload/takeover flow.
+
 Defects found and fixed during validation: dependency compatibility and vulnerable transitive glob; SQLite backup hash timing relative to WAL close; same-origin WebSocket transport; dropped acknowledgements under rapid control bursts; checkbox pending state; mobile control placement; stop/restart epoch and late-ended races; autoplay/error state preservation.

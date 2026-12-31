@@ -25,7 +25,6 @@ import {
   Check,
   X,
   Radio,
-  Link as LinkIcon,
   Shuffle,
   Repeat,
   LogOut,
@@ -1171,7 +1170,6 @@ function Admin({ user, reload }: { user: { username: string }; reload: () => voi
   const [s, setSnapshot] = useState<Snapshot | null>(null);
   const [connected, setConnected] = useState(false);
   const [toast, setToast] = useState('');
-  const [pair, setPair] = useState<{ code: string; until: number } | null>(null);
   const [singer, setSinger] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
   const [save, setSave] = useState<Metadata | null>(null);
@@ -1297,26 +1295,6 @@ function Admin({ user, reload }: { user: { username: string }; reload: () => voi
             </div>
             <div className="header-actions">
               <span className="provider-badge">{s?.provider === 'mock' ? 'DEMO MODE' : 'YouTube API'}</span>
-              <button
-                className="secondary"
-                onClick={() =>
-                  void act(async () => {
-                    const takeover = s?.online
-                      ? confirm(
-                          t(
-                            'มี Player ใช้งานอยู่ สร้างรหัสเพื่อเปลี่ยนจอหรือไม่?',
-                            'Player active. Generate takeover pairing code?',
-                          ),
-                        )
-                      : false;
-                    if (s?.online && !takeover) return;
-                    setPair(await api('/rooms/main/pair/start', 'POST', { takeover }));
-                  })
-                }
-              >
-                <LinkIcon size={16} />
-                <span>{t('จับคู่จอ', 'Pair screen')}</span>
-              </button>
               <a className="primary" href="/player/main" target="_blank" rel="noreferrer">
                 <Monitor size={17} />
                 <span>{t('เปิด Player', 'Open Player')}</span>
@@ -1408,31 +1386,6 @@ function Admin({ user, reload }: { user: { username: string }; reload: () => voi
             <IconButton label="Dismiss" onClick={() => setToast('')}>
               <X size={16} />
             </IconButton>
-          </div>
-        )}
-        {pair && (
-          <div className="modal-backdrop">
-            <section className="modal" role="dialog" aria-modal="true" aria-label="Pair screen">
-              <IconButton label="Close" onClick={() => setPair(null)}>
-                <X />
-              </IconButton>
-              <Monitor className="accent" size={36} />
-              <h2>{t('เชื่อมต่อจอของคุณ', 'Connect your screen')}</h2>
-              <p className="muted">
-                {t(
-                  'เปิด Player แล้วกรอกรหัสนี้ รหัสใช้ได้ครั้งเดียวภายใน 2 นาที',
-                  'Open Player and enter this single-use code within 2 minutes.',
-                )}
-              </p>
-              <strong className="pair-code">{pair.code}</strong>
-              <a className="primary wide" href="/player/main" target="_blank" rel="noreferrer">
-                {t('เปิดหน้าจอ Player', 'Open Player')}
-                <ArrowUpRight size={17} />
-              </a>
-              <p className="fineprint">
-                {t('ต้องกดเริ่มใช้งานบนจอ Player ด้วยตนเอง', 'Click Start on the Player screen.')}
-              </p>
-            </section>
           </div>
         )}
         {save && (

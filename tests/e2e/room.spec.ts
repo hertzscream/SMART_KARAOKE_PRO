@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-test('independent Admin and Player: auth, pairing, queue, acknowledgements and responsive screens', async ({
+test('independent Admin and Player: auth, automatic connection, queue, acknowledgements and responsive screens', async ({
   browser,
   page,
 }) => {
@@ -24,14 +24,8 @@ test('independent Admin and Player: auth, pairing, queue, acknowledgements and r
   const player = await playerContext.newPage();
   player.on('pageerror', (e) => errors.push(e.message));
   await player.goto('/player/main');
-  await expect(player.getByRole('heading', { name: 'จับคู่หน้าจอ Player' })).toBeVisible();
-  await page.getByRole('button', { name: 'จับคู่จอ', exact: true }).click();
-  const code = await page.locator('.pair-code').innerText();
-  await player.getByRole('textbox', { name: 'Pair code' }).fill(code);
-  await player.getByRole('button', { name: 'จับคู่ / Pair screen' }).click();
-  await player.getByRole('button', { name: 'เริ่มใช้งาน / Connect Player' }).click();
   await expect(player.getByText('CONNECTED', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(player.getByRole('textbox', { name: 'Pair code' })).toHaveCount(0);
   await expect(page.locator('.now-playing .live-dot')).toContainText('CONNECTED');
   const times: number[] = [];
   await page.getByRole('button', { name: 'Play', exact: true }).click();
@@ -104,9 +98,17 @@ test('independent Admin and Player: auth, pairing, queue, acknowledgements and r
   await expect(page.locator('.library-row')).toContainText('APPROVED');
   // Reconnect recues in paused state, without historical command replay.
   await player.reload();
-  await player.getByRole('button', { name: 'เริ่มใช้งาน / Connect Player' }).click();
   await expect(player.getByText('CONNECTED', { exact: true })).toBeVisible();
   await expect(page.locator('.now-playing .state-tag')).toHaveText('PAUSED');
+  const replacementContext = await browser.newContext();
+  const replacement = await replacementContext.newPage();
+  await replacement.goto('/player/main');
+  await expect(replacement.getByRole('button', { name: 'ใช้จอนี้แทน / Use this screen' })).toBeVisible();
+  await expect(player.getByText('CONNECTED', { exact: true })).toBeVisible();
+  await replacement.getByRole('button', { name: 'ใช้จอนี้แทน / Use this screen' }).click();
+  await expect(replacement.getByText('CONNECTED', { exact: true })).toBeVisible();
+  await expect(player.locator('.player-header .offline-dot')).toHaveText('OFFLINE');
+  await replacementContext.close();
   await playerContext.close();
   await expect(page.locator('.now-playing .offline-dot')).toHaveText('OFFLINE');
   await page.screenshot({ path: `${screenshotDir}/admin-player-offline.png`, fullPage: false });
@@ -132,7 +134,7 @@ test('independent Admin and Player: auth, pairing, queue, acknowledgements and r
 
 test('unauthorized and cross-origin Socket.IO handshakes fail', async ({ page }) => {
   await page.goto('/player/main');
-  await expect(page.getByRole('heading', { name: 'จับคู่หน้าจอ Player' })).toBeVisible();
+  await expect(page.getByText('CONNECTED', { exact: true })).toBeVisible();
   expect((await page.request.get('/api/v1/settings')).status()).toBe(401);
   const response = await page.request.post('/api/v1/rooms/main/pair/confirm', {
     headers: { Origin: 'https://evil.test' },

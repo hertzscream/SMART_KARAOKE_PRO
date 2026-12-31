@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
-import { Mic2, Monitor, Maximize, RotateCcw, Play, Wifi, Link as LinkIcon } from 'lucide-react';
-import { api, time } from './api';
+import { Mic2, Monitor, Maximize, RotateCcw, Play, Wifi } from 'lucide-react';
+import { api, ApiError, setCsrf, time } from './api';
 import type { Snapshot, PlayerCommand } from '../../../packages/shared/src/schema';
 declare global {
   interface Window {
@@ -14,6 +14,7 @@ export function Player() {
   const [paired, setPaired] = useState(false);
   const [connected, setConnected] = useState(false);
   const [started, setStarted] = useState(false);
+  const [connecting, setConnecting] = useState(true);
   const [error, setError] = useState('');
   const [wakeStatus, setWakeStatus] = useState('');
   const [tick, setTick] = useState(0);
@@ -30,14 +31,49 @@ export function Player() {
   const commandBusy = useRef(false);
   const current = snapshot?.queue.find((x) => x.id === snapshot.currentId);
   useEffect(() => {
-    api('/rooms/main/player')
-      .then((data) => {
-        setPaired(true);
+    let alive = true;
+    void (async () => {
+      try {
+        let data;
+        try {
+          data = await api('/rooms/main/player');
+        } catch (err) {
+          if (!(err instanceof ApiError) || err.status !== 401) throw err;
+          const auth = await api('/auth/me');
+          if (!alive) return;
+          setCsrf(auth.csrf ?? '');
+          data = await api('/rooms/main/player/connect', 'POST', {});
+        }
+        if (!alive) return;
         latest.current = data.snapshot;
         setSnapshot(data.snapshot);
-      })
-      .catch(() => setPaired(false));
+        setPaired(true);
+        setStarted(true);
+      } catch (err) {
+        if (alive)
+          setError(
+            err instanceof ApiError && err.code === 'PLAYER_ALREADY_ACTIVE'
+              ? 'PLAYER_ALREADY_ACTIVE'
+              : 'เปิดจากเครื่อง Server หรือเข้าสู่ระบบผู้ดูแลก่อน / Open on the server or sign in as admin',
+          );
+      } finally {
+        if (alive) setConnecting(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
   }, []);
+  const takeover = async () => {
+    try {
+      const auth = await api('/auth/me');
+      setCsrf(auth.csrf ?? '');
+      await api('/rooms/main/player/connect', 'POST', { takeover: true });
+      location.reload();
+    } catch {
+      setError('ไม่สามารถเปลี่ยนจอได้ / Could not switch screens');
+    }
+  };
   const emit = (kind: string, data: any = {}) => {
     const s = latest.current;
     if (s && socket.current?.connected)
@@ -391,38 +427,18 @@ export function Player() {
         <section className="pair-stage">
           <Monitor size={52} />
           <span className="eyebrow">YOUR STAGE IS WAITING</span>
-          <h1>จับคู่หน้าจอ Player</h1>
-          <p className="muted">สร้างรหัสในหน้า Admin แล้วกรอกรหัส 8 หลักที่นี่</p>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              try {
-                await api('/rooms/main/pair/confirm', 'POST', {
-                  code: new FormData(e.currentTarget).get('code'),
-                });
-                const data = await api('/rooms/main/player');
-                latest.current = data.snapshot;
-                setSnapshot(data.snapshot);
-                setPaired(true);
-                setError('');
-              } catch {
-                setError('รหัสไม่ถูกต้อง หมดอายุ หรือใช้ไปแล้ว');
-              }
-            }}
-          >
-            <input
-              aria-label="Pair code"
-              name="code"
-              inputMode="numeric"
-              pattern="[0-9]{8}"
-              maxLength={8}
-              placeholder="00000000"
-              required
-            />
-            <button className="primary wide">
-              <LinkIcon size={17} /> จับคู่ / Pair screen
-            </button>
-          </form>
+          <h1>{connecting ? 'กำลังเชื่อมต่อ Player…' : 'เชื่อมต่อหน้าจอ Player'}</h1>
+          <p className="muted">เชื่อมต่ออัตโนมัติ ไม่ต้องกรอกรหัสจับคู่ / Automatic connection, no pairing code</p>
+          {!connecting && (
+            <>
+              <a className="primary wide" href="/login">
+                เข้าสู่ระบบผู้ดูแล / Admin sign in
+              </a>
+              <button className="secondary wide" onClick={() => location.reload()}>
+                ลองเชื่อมต่อใหม่ / Retry
+              </button>
+            </>
+          )}
         </section>
       ) : (
         <>
@@ -511,9 +527,18 @@ export function Player() {
           </div>
         </>
       )}
+      {error === 'PLAYER_ALREADY_ACTIVE' && (
+        <div className="player-tools">
+          <button className="primary" onClick={() => void takeover()}>
+            ใช้จอนี้แทน / Use this screen
+          </button>
+        </div>
+      )}
       {error && (
         <p className="player-error" role="alert">
-          {error}
+          {error === 'PLAYER_ALREADY_ACTIVE'
+            ? 'มี Player เชื่อมต่ออยู่แล้ว กด “ใช้จอนี้แทน” เพื่อเปลี่ยนจอ / Another Player is active'
+            : error}
         </p>
       )}
       <footer>
